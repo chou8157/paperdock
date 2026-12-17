@@ -1,0 +1,76 @@
+{
+  "version": "portable-1.2",
+  "engine": "portable",
+  "orientation_model": "PP-LCNet_x1_0_doc_ori",
+  "face_regions": 0,
+  "input": "input.jpg",
+  "output": "scan.jpg",
+  "png": null,
+  "pdf": "scan.pdf",
+  "report": "scan.json",
+  "mode": "color",
+  "paper": "a4",
+  "source_size": [
+    2400,
+    1780
+  ],
+  "output_size": [
+    2400,
+    1667
+  ],
+  "quad": [
+    [
+      263.68,
+      91.37
+    ],
+    [
+      2196.38,
+      257.69
+    ],
+    [
+      2262.74,
+      1684.75
+    ],
+    [
+      90.83,
+      1465.7
+    ]
+  ],
+  "confidence": 0.923,
+  "orientation_deg": 0,
+  "orientation_method": "pp_lcnet_doc_ori",
+  "orientation_confidence": 0.923,
+  "detection_method": "opencv_segmentation+edge",
+  "geometry": {
+    "side_support": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "source_clipped": false,
+    "rounded_corners_cleaned": 0,
+    "aspect_method": "perspective",
+    "source_axis_scale": 1.0,
+    "deskew_deg": 0.0,
+    "residual_deg": 0.0
+  },
+  "checks": {
+    "safe_fallback": false,
+    "transparent_corners": false,
+    "rectified": true,
+    "long_edge_ge_2200": true,
+    "skew_lt_0_5": true,
+    "orientation_supported": true,
+    "median_rgb": [
+      246.0,
+      244.0,
+      238.0
+    ],
+    "dark_edge_detected": false,
+    "content_preserved": null,
+    "edge_error_le_2px": null,
+    "background_removed": null
+  },
+  "warnings": []
+}

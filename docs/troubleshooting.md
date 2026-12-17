@@ -1,0 +1,47 @@
+# PaperDock 故障排查
+
+## 双击没有打开页面
+
+确认项目根目录存在 `.venv/bin/python`。如果没有，先按 README 创建虚拟环境并安装依赖。也可以在终端运行：
+
+```sh
+.venv/bin/python -B -m paperdock serve --open
+```
+
+如果浏览器未打开，复制终端输出的 `http://127.0.0.1:端口/` 到浏览器。服务只允许本机访问。
+
+## 页面提示无法连接本机服务
+
+通常是启动终端已经退出，或者浏览器页面来自旧端口。关闭旧页面，重新运行 `start.command`，然后使用新终端输出的地址。
+
+## 输出文件已经存在
+
+PaperDock 默认拒绝覆盖已有文件。为本次任务创建新的输出目录，或删除已经确认不需要的旧结果后重试。
+
+## 扫描结果保留了背景
+
+查看 JSON 报告中的 `checks.safe_fallback` 和 `warnings`。浅色背景、纸张出画、阴影、低对比度或弯折都可能让纸外缘证据不足。系统会优先保留完整材料，不建议用强制裁剪代替检查。
+
+## 扫描出现形变
+
+优先使用更高分辨率原图，拍全四角，保持手机与纸面尽量平行，减少反光和折痕。低分辨率无法恢复已经丢失的细节。
+
+## 压缩后仍然不符合要求
+
+检查目标值是否按字节计算。PaperDock 使用 `1 KB = 1,000 字节`。CLI 输出 JSON 中的 `output_bytes` 是最终实际字节数。
+
+## ZIP 提取或打包失败
+
+检查文件是否被加密、损坏或包含不安全路径。提取和打包有文件数量、展开体积和格式限制。PDF 原件即使不能提取内嵌图片，也可能仍然可以作为原件保留。
+
+## Agent 需要判断是否成功
+
+不要只看标准输出。按顺序检查退出码、JSON、输出文件和 `warnings`。建议使用 [Agent 调用指南](agent-guide.md) 中的 Python 示例。
+
+## 开发者自检
+
+```sh
+.venv/bin/python -B -m pip check
+.venv/bin/python -B -m unittest discover -s tests -v
+.venv/bin/python -B tests/verify_rotations.py
+```

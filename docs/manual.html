@@ -1,0 +1,614 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PaperDock 离线使用手册</title><style>
+:root{color-scheme:light;--ink:#17233c;--muted:#59677f;--line:#dbe3ef;--blue:#2559db;--bg:#f6f8fc;--card:#fff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}header{background:#fff;border-bottom:1px solid var(--line);padding:28px max(24px,calc((100% - 1100px)/2));position:sticky;top:0;z-index:2}header h1{margin:0 0 4px;font-size:28px}header p{margin:0;color:var(--muted)}nav{max-width:1100px;margin:16px auto 0;display:flex;gap:8px;flex-wrap:wrap}nav a{color:var(--blue);border:1px solid #c9d7fb;border-radius:999px;padding:5px 12px;text-decoration:none;background:#f5f8ff}main{max-width:1100px;margin:24px auto;padding:0 24px 80px}section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 34px;margin:0 0 22px;box-shadow:0 2px 9px #233b6810}section>h1:first-child{display:none}.section-title{font-size:24px;margin:0 0 20px;padding-bottom:12px;border-bottom:1px solid var(--line)}h1,h2,h3{line-height:1.35}h1{font-size:26px}h2{font-size:21px;margin-top:28px}h3{font-size:17px;margin-top:24px}p{margin:10px 0}a{color:var(--blue)}code{background:#eef2f8;border-radius:4px;padding:2px 5px;font-size:.92em}pre{overflow:auto;background:#17233c;color:#eef4ff;padding:15px 17px;border-radius:9px;line-height:1.55}pre code{background:transparent;padding:0;color:inherit}table{width:100%;border-collapse:collapse;margin:14px 0}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:#f3f6fb}blockquote{border-left:4px solid #9eb7f6;padding-left:14px;color:var(--muted)}img{max-width:100%;height:auto;border-radius:8px}li{margin:3px 0}.notice{max-width:1100px;margin:20px auto 0;padding:14px 18px;border-radius:10px;background:#fff6d9;border:1px solid #f1d47a;color:#6b5312}@media(max-width:700px){header{position:static;padding:22px 18px}main{padding:0 12px 50px}section{padding:22px 18px}.notice{margin:12px}.section-title{font-size:21px}}</style></head><body><header><h1>PaperDock 离线使用手册</h1><p>页面、CLI、Agent 调用和故障排查。所有文件在本机处理。</p><nav><a href="#readme">项目首页与安装</a><a href="#user">普通用户页面使用手册</a><a href="#cli">CLI 使用手册</a><a href="#agent">Agent 调用指南</a><a href="#troubleshooting">故障排查</a><a href="#product">产品范围与设计</a><a href="#third-party">第三方模型与许可</a></nav></header><div class="notice">这是项目内置的静态手册，不需要联网。请先阅读“项目首页与安装”，再按使用场景进入页面手册或 CLI 手册。</div><main><section id="readme"><h2 class="section-title">项目首页与安装</h2><h1>PaperDock</h1>
+<p>本地文档工具箱，支持复印件扫描、图片压缩、双面证件拼版、素材提取和 ZIP 打包。工作台和命令行共用处理代码。运行时无需联网、账号、Apple Vision 或云模型。</p>
+<p><strong>第一次用</strong>　下载并完整解压 <code>paperdock-0.1.0-source.zip</code>。新电脑需要先安装 Python 和依赖。配置好后，macOS 双击 <code>start.command</code>，Windows 双击 <code>start.cmd</code>。不要直接打开 <code>paperdock/web/index.html</code>。</p>
+<table>
+<thead>
+<tr>
+<th>谁来用</th>
+<th>从这里开始</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>普通用户</td>
+<td><a href="docs/manual.html">离线 HTML 手册</a> · <a href="#user">页面使用手册</a> · <a href="#troubleshooting">故障排查</a></td>
+</tr>
+<tr>
+<td>批处理、脚本开发者</td>
+<td><a href="#cli">CLI 使用手册</a>，含可顺序运行的完整样例</td>
+</tr>
+<tr>
+<td>有本地执行权限的 Agent</td>
+<td><a href="#agent">Agent 调用指南</a>，含交接提示词、校验代码和失败处理</td>
+</tr>
+<tr>
+<td>维护者</td>
+<td><a href="docs/product.md">产品范围与设计</a> · <a href="#readme">第三方模型与许可</a></td>
+</tr>
+</tbody>
+</table>
+<p><img src="docs/workbench.png" alt="工作台对比原始照片和扫描件，图中为虚构证书" /></p>
+<h2>首次准备环境</h2>
+<p>源码包带模型、虚构样张、两种启动脚本和手册，不含 Python、依赖安装包或 <code>.venv</code>。当前验证环境为 macOS Apple Silicon、Python 3.10.10。以下以 Python 3.10 为例。Windows 和 Linux 尚未实机验收。<code>.whl</code> 供已有 Python 环境的开发者安装，单独发这个文件不包含项目根目录的启动脚本和整套手册。</p>
+<p>解压后进入包含 <code>requirements.txt</code> 的 <code>paperdock</code> 目录。初次安装依赖通常需要联网，处理材料时可以断网。下列命令只在项目内创建环境。已有能用的 <code>.venv</code> 时直接启动，无需重复安装。</p>
+<h3>macOS</h3>
+<p>在“终端”输入 <code>cd </code>（末尾留一个空格），将解压后的项目文件夹拖入终端，按回车。逐行执行，遇到错误先停下并查看<a href="#troubleshooting">故障排查</a>。</p>
+<pre><code class="language-sh">python3.10 --version
+python3.10 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip check
+.venv/bin/python -m paperdock --version
+.venv/bin/python -m paperdock serve --open
+</code></pre>
+<h3>Windows</h3>
+<p>在文件资源管理器打开项目文件夹，在地址栏输入 <code>cmd</code> 并回车，逐行执行。</p>
+<pre><code class="language-bat">py -3.10 --version
+py -3.10 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m pip check
+.venv\Scripts\python.exe -m paperdock --version
+.venv\Scripts\python.exe -m paperdock serve --open
+</code></pre>
+<p>看到版本 <code>0.1.0</code> 后，最后一行会启动工作台。保持终端打开。浏览器没有自动打开时，复制终端显示的 <code>http://127.0.0.1:端口/</code> 地址。需要自己选择浏览器时，去掉 <code>--open</code>。用完先下载结果，然后在终端按 <code>Ctrl+C</code>。</p>
+<h3>目标电脑完全离线</h3>
+<p>在系统、CPU 架构、Python 版本均相同的联网电脑上，进入解压目录并按上文创建 <code>.venv</code>。运行下面的第一条命令准备完整的 <code>wheels/</code>。把源码包和 <code>wheels/</code> 带到目标电脑，解压后将 <code>wheels/</code> 放在 <code>requirements.txt</code> 旁，<strong>用目标电脑自己的 Python 创建 <code>.venv</code></strong>，再执行其余命令。Windows 将 <code>.venv/bin/python</code> 换为 <code>.venv\Scripts\python.exe</code>。</p>
+<pre><code class="language-sh"># 联网电脑
+.venv/bin/python -m pip download --only-binary=:all: -r requirements.txt -d wheels
+
+# 离线电脑，创建好虚拟环境后
+.venv/bin/python -m pip install --no-index --find-links wheels -r requirements.txt
+.venv/bin/python -m pip check
+.venv/bin/python -m paperdock --version
+</code></pre>
+<p>如果找不到适配的二进制包，此组合尚未具备离线安装条件。不要复制另一台电脑的 <code>.venv</code>。模型已经随源码分发。</p>
+<h2>不用个人材料，先试一次</h2>
+<p><strong>工作台</strong>　点「试扫圆角卡片」，完成后点「加入打包」，再点「压缩 JPG」。压缩完成后再次点「加入打包」。打开「ZIP 打包」，应能看到一份 PDF 和一张 JPG。点「打包下载」。</p>
+<p><strong>命令行</strong>　在项目根目录的新终端执行下列命令。Windows 使用上文对应的 Python 路径。</p>
+<pre><code class="language-sh">.venv/bin/python -B -m paperdock bundle --name example -o output --scan paperdock/web/certificate.jpg --compress paperdock/web/card.jpg
+</code></pre>
+<p>成功后 <code>output/example.zip</code> 里应有 <code>example/certificate.pdf</code> 和 <code>example/card.jpg</code>，后者不超过 150,000 字节。重复运行时换一个名称或输出目录。若要先扫描再压缩同一张图，请按 <a href="#cli">CLI 手册</a> 分步调用。</p>
+<h2>处理边界和分发</h2>
+<ul>
+<li>自动校正、轮廓拟合、重采样和光照增强会改变像素。程序不会补写文字、签名和印章，也不提供 OCR 文本层。无法可靠找边时可能保留整幅照片。保留原件，按报告区分成功生成与质量风险。</li>
+<li>运行过程只访问本机。已达标的 JPEG、原样打包的文件可能保留定位等元数据。报告可能含原文件名或路径。页面关闭或刷新会丢失未下载结果。</li>
+<li>分享本地构建时使用 <code>dist/</code> 中的源码 ZIP。不要压缩整个开发目录，里面可能有 <code>private/</code> 中的真实材料、环境和本地输出。项目自身的开源许可证尚未选定。</li>
+</ul>
+<h2>开发验证</h2>
+<pre><code class="language-sh">.venv/bin/python -B -m unittest discover -s tests -v
+.venv/bin/python -B tests/verify_rotations.py
+.venv/bin/python -B -m pip check
+</code></pre>
+</section><section id="user"><h2 class="section-title">普通用户页面使用手册</h2><h1>PaperDock 页面使用手册</h1>
+<p>用浏览器在自己电脑上处理文件。你可以单独做一件事，也可以把多个工具的结果放入同一个压缩包。扫描会自动完成，不要求拖四角、选参数或确认裁剪框。</p>
+<h2>1. 第一次打开</h2>
+<ol>
+<li>完整解压源码包。在新电脑上，按 <a href="#readme">README 的首次准备环境</a> 创建项目环境并安装依赖。只收到了一个网页文件、一个启动脚本或 <code>.whl</code> 时，请向提供者索取完整源码包。</li>
+<li>在和 <code>README.md</code> 同一层，Mac 双击 <code>start.command</code>，Windows 双击 <code>start.cmd</code>。保持启动窗口打开。未自动弹出浏览器时，将窗口中的 <code>http://127.0.0.1:端口/</code> 实际地址复制到本机浏览器。每次启动的端口可能不同。</li>
+<li>左侧有五项工具，右上角「使用帮助」随时可看。首次看到的“结业证书”是预置演示图，未读取你的文件。</li>
+</ol>
+<p><img src="workbench.png" alt="界面示意。工具在左侧，导入区在上方，对比图下方有置信度和下载按钮" /></p>
+<h3>用虚构样张跑通第一份交付</h3>
+<ol>
+<li>在「复印件扫描」点击「试扫圆角卡片」。等队列显示完成后，点「加入打包」。这会添加卡片的扫描 PDF。</li>
+<li>点「压缩 JPG」，会跳到「图片压缩」。保持默认 150 KB。看到「已完成 1 / 1」和压缩后大小，点该行「加入打包」。</li>
+<li>打开「ZIP 打包」，应有同名的 <code>.pdf</code> 和 <code>.jpg</code> 两行。把压缩包名称改成 <code>PaperDock-demo</code>，点「打包下载」。看到「已校验 2 个文件」后，在浏览器下载列表打开 ZIP，检查同名文件夹里有两份文件。</li>
+<li><strong>开始处理自己的材料前，点左下「清空工作台」并确认</strong>，避免把样张带进正式材料。如果已有自己的结果，先下载保存。</li>
+</ol>
+<h2>2. 复印件扫描</h2>
+<p><strong>要一张证书的 PDF</strong>　点「选择照片」，或直接拖入 JPG、JPEG、PNG。也可以粘贴图片（Mac 用 <code>⌘ V</code>，Windows 用 <code>Ctrl V</code>）。照片会自动找边、转正、校正透视和增强。完成后点「下载 PDF」。不需要重新截图。</p>
+<ul>
+<li><strong>核对细节</strong>　「并排对比」可看四角和边框。「滑动对比」可拖动分隔线。点图片放大，切换「原始照片」与「扫描件」，检查编号、页脚、印章和人像。点「置信度」或「查看详情」可看警告、几何与方向信息，并下载 JSON 报告。</li>
+<li><strong>批量</strong>　多选照片或点「选择文件夹」。查看总数、完成数和失败数，点缩略图切换。失败项可点「重新扫描」。两张及以上时，「下载全部格式」把成功项的 JPG、PDF、JSON 和可用的 PNG 放进一个 ZIP。「全部加入打包」只加入成功项的 PDF。失败项不会出现在这两份清单中。</li>
+<li><strong>拍摄要求</strong>　静态图单张最多 50 MiB、5200 万像素，长边不超过 16,000 像素，短边至少 8 像素，长短边之比不超过 12。尽量拍全四角，避免反光和强折痕。HEIC 请先在本机导出为 JPG 或 PNG，改后缀无效。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>想要的结果</th>
+<th>点哪里</th>
+<th>注意事项</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>打印或提交扫描件</td>
+<td>下载 PDF</td>
+<td>彩色单页 A4，自动横竖版，按比例居中，最小留白约 10 mm。无可搜索文字层</td>
+</tr>
+<tr>
+<td>白底图片</td>
+<td>下载 JPG</td>
+<td>白色背景，不保存透明度。文件限额另用「压缩 JPG」</td>
+</tr>
+<tr>
+<td>放在其他底色上的卡片</td>
+<td>透明 PNG</td>
+<td>测到可靠圆角时出现，扫描 PDF 也保留透明轮廓。网格、白纸、深蓝只改预览</td>
+</tr>
+<tr>
+<td>交付多份材料</td>
+<td>加入打包</td>
+<td>此页发送扫描 PDF。若要限额 JPG，先点「压缩 JPG」，再从压缩页加入</td>
+</tr>
+</tbody>
+</table>
+<p>「未确认外缘，已保留全图」表示程序为保护内容没有裁掉背景。方向证据不足时会保留原方向。圆角根据边缘拟合，未确认的角保持原样。置信度无法证明每个字和边缘都完整。出现明显变形、缺角或文字模糊时，优先换用清晰原图。黑白扫描和按图像比例生成 PDF 可使用 <a href="#cli">CLI</a>。</p>
+<h2>3. 图片压缩</h2>
+<ol>
+<li>在「目标大小」填整数 1–50,000 KB。默认 150 KB，即不超过 150,000 字节。若网站要求<strong>严格小于</strong> 150,000 字节，可用 149 KB。</li>
+<li>点「选择图片」「选择文件夹」或拖入静态 JPG、JPEG、PNG、WebP、BMP。可点「用样张试一试」。每张最多 50 MiB、5200 万像素、长边 16,000 像素。</li>
+<li>查看每行实际字节数和尺寸。要更改已导入图片的限额，改数值后点「重新压缩」。点「下载 JPG」「全部下载」或「加入打包」。批量下载只包含成功项。</li>
+</ol>
+<p>已达标 JPEG 原样保留，可能包含原有元数据。其他图片会转为 JPG，透明区域变白。限额很小时可能降低分辨率。压缩不会更换证件照底色或保证满足特定宽高要求。</p>
+<h2>4. 身份证拼版</h2>
+<ol>
+<li>点「添加正面 · 人像面」，再点「添加反面 · 国徽面」，分别放入 JPG、JPEG 或 PNG。也可同时拖入两张，按接收顺序排上、下。一次处理一组，程序不判断两面归属。</li>
+<li>第二张加入后自动拼版。实拍照片默认「先扫描两面，再拼版」。两张都已处理好时可取消勾选。顺序有误点「交换正反面」。</li>
+<li>检查预览和每一面的提示。点「下载 PDF」「下载 JPG」或「加入打包」。加入打包的是 PDF。处理下一组前先保存上一组。</li>
+</ol>
+<p>纸张为 A4 竖版白底，按比例居中，默认 300 DPI。此布局不保证按证件真实物理尺寸打印。单张输入上限同扫描页。</p>
+<h2>5. 素材提取</h2>
+<p>点「选择文档」或拖入可信来源的 ZIP、DOCX、PDF。看每行的类型和提示，再决定用哪一份。</p>
+<table>
+<thead>
+<tr>
+<th>输入</th>
+<th>得到什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ZIP</td>
+<td>解出支持的材料，处理嵌套包。同名文件自动编号，不保留原目录层级。留意跳过提示</td>
+</tr>
+<tr>
+<td>DOCX</td>
+<td>仅取内嵌图片，顺序可能与页面不同。要提交 Word 文件本身，直接在「ZIP 打包」中添加</td>
+</tr>
+<tr>
+<td>PDF</td>
+<td>提取成功时保留原 PDF。简单图片页可能另有嵌入图，图片不还原页面旋转、留白和布局。复杂或加密 PDF 可能只有原件</td>
+</tr>
+</tbody>
+</table>
+<p>点「下载」保存单件，或「全部下载」保存结果 ZIP。JPG、PNG 可直接「扫描」「设为正面」「设为反面」。支持压缩的图片也可点「压缩」。需要原件就点该行「加入打包」。如同一 PDF 还提取了图片，按用途选一份，避免重复提交。</p>
+<h2>6. ZIP 打包</h2>
+<ol>
+<li>从其他工具点「加入打包」，或在本页用「添加文件」「选择文件夹」。直接添加的原件不会自动扫描或压缩。支持 JPG、JPEG、PNG、WebP、BMP、GIF、TIF、TIFF、PDF、DOC、DOCX、TXT、XLS、XLSX。ZIP 请先提取，JSON 报告另存。</li>
+<li>核对清单，可改名、移除，扩展名由程序保留。<strong>清单记录加入时的版本</strong>。改过压缩限额、重新拼版后，在清单中移除旧版，再加入新版。清空某个工具不会自动清空打包清单。</li>
+<li>输入名称，例如 <code>示例+材料</code>，点「打包下载」。得到 <code>示例+材料.zip</code>，内部只有一个同名目录。程序会整理日期尾缀、微信图片编号和重名。按页面校验清单核对最终名称、数量和大小。</li>
+</ol>
+<h3>一套报名材料的做法</h3>
+<p>先用「素材提取」从来件中拿出图片。毕业证走扫描后加入 PDF，证件照直接压缩后加入 JPG，双面证件用拼版加入 PDF，需原样提交的报名表直接添加。最后在「ZIP 打包」确认只有这四件。不同人员分开处理。</p>
+<h2>7. 保存和退出</h2>
+<ul>
+<li>「素材提取」和「ZIP 打包」单次请求最多 300 个文件、160 MiB。提取还有展开量和结果数量限制，大批文件请分组。</li>
+<li>文件保存位置由浏览器的下载设置决定。切换左侧工具可保留当前会话，<strong>刷新、关闭页面或清空工作台会丢失未下载内容</strong>。原始文件不会被修改。</li>
+<li>服务仅在本机运行。保存后可在终端按 <code>Ctrl+C</code> 停止，默认无访问约 30 分钟也会退出。遇到问题看<a href="#troubleshooting">故障排查</a>。</li>
+</ul>
+</section><section id="cli"><h2 class="section-title">CLI 使用手册</h2><h1>PaperDock CLI 使用手册</h1>
+<p>适用版本 <code>0.1.0</code>，扫描引擎 <code>portable-1.2</code>。首次安装看 <a href="#readme">README</a>。文件处理命令可独立运行，无需启动工作台。<code>serve</code> 单独负责启动工作台。</p>
+<h2>1. 从内置样张开始</h2>
+<p>在包含 <code>requirements.txt</code> 的源码根目录打开终端，先激活本目录的虚拟环境。下文的 <code>python</code> 均指此环境的解释器。</p>
+<pre><code class="language-sh"># macOS 或 Linux，使用 sh、bash 或 zsh
+. .venv/bin/activate
+</code></pre>
+<pre><code class="language-bat">:: Windows 命令提示符
+.venv\Scripts\activate.bat
+</code></pre>
+<p>不激活也可以，把每行的 <code>python</code> 换成 <code>.venv/bin/python</code> 或 Windows 的 <code>.venv\Scripts\python.exe</code>。仅安装 wheel 的用户可在安装它的环境中使用 <code>paperdock</code> 代替 <code>python -m paperdock</code>，需自备输入或使用源码包里的样张。</p>
+<h3>可顺序复制的自测</h3>
+<p>以下用两张虚构样张，拼版时刻意复用同一张卡来验证两个位置。用真实材料时请分别传入人像面和国徽面。第一次运行前确认 <code>output/demo</code> 未被占用。再次执行请换一个新的目录名。</p>
+<pre><code class="language-sh">python -m paperdock --version
+python -m paperdock scan paperdock/web/certificate.jpg -o output/demo/certificate.pdf
+python -m paperdock compress paperdock/web/card.jpg --max-kb 150 -o output/demo/card.jpg
+python -m paperdock merge paperdock/web/card.jpg paperdock/web/card.jpg -o output/demo/sides.pdf --out-jpg output/demo/sides.jpg
+python -m paperdock pack output/demo/certificate.pdf output/demo/card.jpg output/demo/sides.pdf --name example -o output/demo
+python -m paperdock extract output/demo/example.zip -o output/demo/extracted
+python -m paperdock bundle --name combined -o output/demo --scan paperdock/web/certificate.jpg --compress paperdock/web/card.jpg --card paperdock/web/card.jpg paperdock/web/card.jpg --include output/demo/sides.pdf
+</code></pre>
+<p>预期 <code>certificate.pdf</code> 为单页，旁边有 JPG 和 JSON。<code>card.jpg</code> 不超过 150,000 字节。<code>sides.pdf</code> 为单页 A4 竖版。<code>example.zip</code> 含 3 件，解包后会保留 PDF 并可能多出嵌入图。<code>combined.zip</code> 含 <code>certificate.pdf</code>、<code>card.jpg</code>、<code>身份证.pdf</code> 和原样加入的 <code>sides.pdf</code>。这些操作只验证处理流程。</p>
+<h2>2. 参数和结果约定</h2>
+<ul>
+<li><code>python -m paperdock --help</code> 查看总览，<code>python -m paperdock scan --help</code> 查看指定命令，可换成下文任一命令。<code>--version</code> 显示产品版本，<code>scan --version</code> 显示扫描引擎版本。<code>-o</code> 等同 <code>--out</code>。路径带空格时用双引号。</li>
+<li>相对路径以<strong>执行命令时的工作目录</strong>为准。输出自动创建父目录，避免输入与输出目录相同。指定单个目标文件或同名 ZIP 已存在时拒绝覆盖。目录输出时，扫描、压缩和提取会尝试给重名结果编号。</li>
+<li><code>scan</code>、<code>compress</code>、<code>extract</code> 和 <code>pack</code> 可传多文件或目录，递归选择支持的文件，忽略隐藏路径、临时文件和目录中的符号链接文件。显式传入不支持的文件可能报错。务必核对实际处理数。<code>pack</code> 传目录会把符合条件的下级材料一起打包。</li>
+<li>扫描和压缩仅支持静态图片，最多 5200 万像素，长边最多 16,000 像素。扫描还要求短边至少 8 像素，长短边比不超过 12。CLI 无网页单张 50 MiB 的传输限制。大批材料按可用内存分批。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>情况</th>
+<th>退出码与输出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>文件处理成功</td>
+<td><code>0</code>。<code>scan</code> 每个成功项在 stdout 输出一行 JSON，其他五条文件命令输出一个 JSON 对象</td>
+</tr>
+<tr>
+<td>参数缺失、类型错误或不合法的枚举</td>
+<td>通常 <code>2</code>，帮助和错误在 stderr，stdout 可能为空</td>
+</tr>
+<tr>
+<td><code>scan</code> 计划或单项处理失败</td>
+<td><code>2</code>，stderr 有原因。批次中成功项仍可能已写入并打印 JSON</td>
+</tr>
+<tr>
+<td>其他五条文件命令的业务错误</td>
+<td><code>1</code>，通常有 <code>tool</code>、<code>error</code>、<code>failures</code>，压缩逐项错误见 <code>results[].error</code></td>
+</tr>
+<tr>
+<td>服务、版本或帮助</td>
+<td>普通文本。<code>serve</code> 打印本机地址并持续运行，正常停止为 <code>0</code></td>
+</tr>
+</tbody>
+</table>
+<p>任何非零码都要保留诊断，勿把已存在的文件当成本批成功。应用 <code>warnings</code> 与 OpenCV 可能输出的 stderr 日志要分开处理。退出码为零仍可能有质量警告。除 <code>scan</code> 的报告外，命令不会自动把 stdout 另存为 JSON。</p>
+<h2>3. scan · 复印件扫描</h2>
+<pre><code class="language-text">python -m paperdock scan INPUT... [-o OUT] [--report REPORT] [--mode color|bw] [--paper a4|raw]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>INPUT...</code></td>
+<td>JPG、JPEG、PNG。按解析后的路径去重，多张照片分别生成单页 PDF</td>
+</tr>
+<tr>
+<td><code>-o</code></td>
+<td>默认 <code>output</code>。多文件或目录输入必须用目录。单张可指定 <code>.jpg</code>、<code>.jpeg</code>、<code>.png</code> 或 <code>.pdf</code></td>
+</tr>
+<tr>
+<td><code>--report</code></td>
+<td>省略时 JSON 与 JPG 同目录同主名。单文件输入指定 <code>.json</code> 文件，多文件或目录输入指定报告目录</td>
+</tr>
+<tr>
+<td><code>--mode</code></td>
+<td>默认 <code>color</code> 彩色。<code>bw</code> 为增强灰度，会丢失颜色，适合无彩色标记的材料</td>
+</tr>
+<tr>
+<td><code>--paper</code></td>
+<td>默认 <code>a4</code>，横竖自适应，等比居中，最小边距约 10 mm。<code>raw</code> 按输出像素和 300 DPI 换算页面，无额外页边距。只影响 PDF 版式</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-sh">python -m paperdock scan &quot;毕业证.jpg&quot; -o &quot;output/毕业证.pdf&quot; --report &quot;output/检查.json&quot;
+python -m paperdock scan raw/ -o output/scans --report output/reports
+python -m paperdock scan &quot;表格.png&quot; -o &quot;output/表格.png&quot; --mode bw --paper raw
+</code></pre>
+<p>第一条同时产生 <code>毕业证.jpg</code>、<code>毕业证.pdf</code>、<code>检查.json</code>。目录输出用 <code>原名-通用扫描</code>，重名追加 <code>-2</code> 等。确认透明圆角时自动额外输出 PNG。<strong>显式指定 <code>.png</code> 即使没有圆角也会写 PNG</strong>，透明与否看 <code>checks.transparent_corners</code>。同组文件名冲突也可能使整次任务在处理前退出。JPG 为白底，PDF 为单页图片，无 OCR 文本层。</p>
+<table>
+<thead>
+<tr>
+<th>报告字段</th>
+<th>读取方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>input</code>、<code>output</code>、<code>pdf</code>、<code>png</code>、<code>report</code></td>
+<td>原图、<strong>JPG</strong>、PDF、可选 PNG 和报告路径。即便 <code>-o</code> 写的是 PDF，<code>output</code> 仍指 JPG</td>
+</tr>
+<tr>
+<td><code>source_size</code>、<code>output_size</code>、<code>quad</code></td>
+<td>宽高像素和四个 <code>[x,y]</code>。原图坐标已考虑 EXIF 朝向。保留全图时不可当作确认的纸边</td>
+</tr>
+<tr>
+<td><code>confidence</code>、<code>warnings</code></td>
+<td>综合分数 0–1 及警告数组，分数不代表内容完整率</td>
+</tr>
+<tr>
+<td><code>orientation_deg</code>、<code>orientation_method</code>、<code>orientation_confidence</code></td>
+<td>额外顺时针转正角度 0、90、180、270，方法和置信度。方向证据不足时可能保留原方向</td>
+</tr>
+<tr>
+<td><code>geometry</code></td>
+<td><code>source_clipped</code> 提示可能出画，<code>rounded_corners_cleaned</code> 为处理的圆角数，<code>residual_deg</code> 为残余倾角估计</td>
+</tr>
+<tr>
+<td><code>checks</code></td>
+<td><code>safe_fallback</code> 保留全幅，<code>rectified</code> 已做透视校正，<code>orientation_supported</code> 方向有依据，<code>long_edge_ge_2200</code> 长边达标，<code>skew_lt_0_5</code> 残余倾角估计小于 0.5°，<code>dark_edge_detected</code> 存在边缘暗像素</td>
+</tr>
+</tbody>
+</table>
+<p><code>null</code> 表示无法确认。<code>content_preserved</code>、<code>edge_error_le_2px</code> 和 <code>background_removed</code> 在本版均未自动验收。报告不能证明保留全部内容或外缘误差不超过 2 像素。</p>
+<h2>4. compress · 图片压缩</h2>
+<pre><code class="language-text">python -m paperdock compress INPUT... -o OUT [--max-kb N]
+</code></pre>
+<p>支持 JPG、JPEG、PNG、WebP、BMP。<code>--max-kb</code> 默认 150，整数 1–50,000，按 1 KB = 1,000 字节。单文件可输出 <code>.jpg</code> 或 <code>.jpeg</code>，多图或目录用输出目录。输出为白底 JPG，已达标 JPEG 保持原始字节。必要时降低分辨率。</p>
+<pre><code class="language-sh">python -m paperdock compress photos/ -o output/compressed --max-kb 150
+python -m paperdock compress &quot;output/毕业证.jpg&quot; -o &quot;output/毕业证-限额.jpg&quot; --max-kb 300
+</code></pre>
+<p>检查 <code>failures</code> 和 <code>results[]</code>。每个成功项含 <code>input</code>、<code>output</code>、<code>input_bytes</code>、<code>output_bytes</code>、<code>max_bytes</code>、<code>output_size</code>、<code>quality</code>、<code>passthrough</code>。原样保留时 <code>quality</code> 为 <code>null</code>。失败项可能只有 <code>input</code> 和 <code>error</code>。</p>
+<h2>5. merge · 双面拼版</h2>
+<pre><code class="language-text">python -m paperdock merge FRONT BACK -o OUT.pdf [--scan|--no-scan] [--dpi N] [--out-jpg OUT.jpg]
+</code></pre>
+<p>第一张在上，第二张在下。默认 <code>--scan</code> 先分别扫描静态 JPG、JPEG 或 PNG。成品图用 <code>--no-scan</code>，此时也支持 WebP、BMP。<code>--dpi</code> 默认 300，整数 72–600。<code>--out-jpg</code> 可另存 <code>.jpg</code> 或 <code>.jpeg</code> 预览。输出是单页 A4 竖版白底，不保证证件实际物理尺寸。</p>
+<pre><code class="language-sh">python -m paperdock merge &quot;人像面.jpg&quot; &quot;国徽面.jpg&quot; -o &quot;output/身份证.pdf&quot; --out-jpg &quot;output/身份证.jpg&quot;
+python -m paperdock merge &quot;成品正面.png&quot; &quot;成品反面.png&quot; --no-scan --dpi 200 -o &quot;output/成品拼版.pdf&quot;
+</code></pre>
+<p><code>output</code> 指向 PDF，另存的 JPG 使用自己传入的路径。<code>page_px</code> 为页面像素，<code>front_box</code>、<code>back_box</code> 为 <code>[x,y,宽,高]</code>。检查 <code>scanned</code>、<code>scans[]</code>、<code>warnings</code> 和 <code>full_frame_sides</code>（保留整图的 <code>front</code> 或 <code>back</code>）。<code>scans[]</code> 内部路径仅用于描述临时处理，不能作为交付文件。</p>
+<h2>6. extract · 提取材料</h2>
+<pre><code class="language-sh">python -m paperdock extract &quot;材料.zip&quot; &quot;附件.docx&quot; &quot;扫描.pdf&quot; -o output/inbox
+</code></pre>
+<p><code>extract INPUT... -o OUT_DIR</code> 支持目录。输入类型为 ZIP 及下节 <code>pack</code> 支持的全部格式。ZIP 递归展开，DOCX 只取 <code>word/media</code> 中支持的图片，PDF 保留原件，其余支持的材料原样输出。需要保留 DOCX 时另用 <code>pack</code> 或 <code>bundle --include</code>。</p>
+<ul>
+<li>只有简单的图片型 PDF 才可能额外返回嵌入图。加密、超过 100 页、含文字或复杂布局的 PDF 可能只有原件，且不一定有警告。提取不还原 PDF 页面排版和旋转。</li>
+<li>ZIP 和 DOCX 的外层记为 0，允许处理到层级 3，累计访问最多 2,000 个归档条目。累计展开量和最终输出量分别不超过 160 MiB，最多输出 300 件。拒绝不安全路径，仅处理可信文件。</li>
+<li><code>output</code> 是目录，实际文件路径由 <code>output</code> 与 <code>files[].name</code> 拼接。<code>kind</code> 标注来源，<code>bytes</code> 为字节数，<code>key</code> 是内部标识。核对 <code>warnings</code> 及清单，避免漏件。</li>
+</ul>
+<h2>7. pack · 直接打包成品</h2>
+<pre><code class="language-sh">python -m paperdock pack &quot;output/毕业证.pdf&quot; &quot;output/身份证.pdf&quot; --name &quot;示例+材料&quot; -o output/packages
+</code></pre>
+<p><code>pack INPUT... --name NAME -o OUT_DIR</code> 支持 JPG、JPEG、PNG、WebP、BMP、GIF、TIF、TIFF、PDF、DOC、DOCX、TXT、XLS、XLSX。不能直接加入 ZIP 或 JSON。文件内容保持不变。输入目录会递归收集，压平原目录结构。不要对项目根目录或混有私人材料的父目录执行 <code>pack</code>。</p>
+<p><code>--name</code> 传名称，不传路径。去掉末尾 <code>.zip</code>，整理加号、空格，拒绝路径符号、无效名称及过长名称。内部文件会整理日期尾缀、微信图片编号等，重名追加 <code>(2)</code> 等。以上输出为 <code>output/packages/示例+材料.zip</code>，包内路径为 <code>示例+材料/文件名</code>。返回 <code>output</code>、<code>package</code>、<code>files[]</code>（<code>name</code>、<code>bytes</code>）、<code>structure_ok</code> 及 <code>output_bytes</code>。</p>
+<h2>8. bundle · 组合处理并交付</h2>
+<pre><code class="language-sh">python -m paperdock bundle --name &quot;示例+材料&quot; -o output/delivery --scan &quot;毕业证.jpg&quot; --compress &quot;证件照.png&quot; --max-kb 150 --card &quot;人像面.jpg&quot; &quot;国徽面.jpg&quot; --include &quot;报名表.pdf&quot;
+</code></pre>
+<p><code>--name</code> 和 <code>-o OUT_DIR</code> 必填。至少选一项材料，每个选项可重复，传具体文件。按操作分组生成 ZIP，命名规则同 <code>pack</code>。</p>
+<table>
+<thead>
+<tr>
+<th>选项</th>
+<th>放入包内的内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--scan PHOTO</code></td>
+<td>彩色 A4 扫描 PDF</td>
+</tr>
+<tr>
+<td><code>--compress PHOTO</code></td>
+<td>限额 JPG。<code>--max-kb N</code> 只作用于压缩项，范围和默认值同 <code>compress</code></td>
+</tr>
+<tr>
+<td><code>--card FRONT BACK</code></td>
+<td>先扫描再拼版的 <code>身份证.pdf</code>，多组自动编号</td>
+</tr>
+<tr>
+<td><code>--include FILE</code></td>
+<td>原样纳入 <code>pack</code> 支持的单个文件</td>
+</tr>
+</tbody>
+</table>
+<p>各项独立处理。把同一原图同时交给 <code>--scan</code> 和 <code>--compress</code> 会得到扫描 PDF 和<strong>原图的压缩版</strong>。需要压缩扫描后的图片时，先 <code>scan</code> 再 <code>compress</code>。已处理好的双面图、黑白扫描或自定义版式可先用对应独立命令，再用 <code>pack</code>。</p>
+<p>只写最终 ZIP，报告留在 stdout。处理失败时不会交付缺件的新包。返回值含 <code>pack</code> 字段、<code>warnings</code> 和 <code>full_frame_count</code>（按输入面计），<code>files[]</code> 另含 <code>operation</code>、<code>warnings</code>、<code>confidence</code> 和 <code>full_frame</code>。后两项为数组，扫描有一个值，拼版有两个，压缩和直通为空。</p>
+<h2>9. serve · 本机工作台</h2>
+<pre><code class="language-sh">python -m paperdock serve --port 0 --idle-minutes 30
+</code></pre>
+<p>仅监听 <code>127.0.0.1</code>，打印实际地址。<code>--open</code> 会打开默认浏览器。<code>--port</code> 默认 0 自动选端口。<code>--idle-minutes</code> 默认 30，无访问后退出，设为 0 禁用自动退出。页面定期发送保活请求。停止服务按 <code>Ctrl+C</code>。</p>
+<p>自动化示例见 <a href="#agent">Agent 调用指南</a>，常见异常见 <a href="#troubleshooting">故障排查</a>。</p>
+</section><section id="agent"><h2 class="section-title">Agent 调用指南</h2><h1>PaperDock Agent 调用指南</h1>
+<p>PaperDock 可以被其他 Agent 当作本地文件工具调用。推荐使用 CLI，不需要启动浏览器，也不需要把图片传给模型或云端服务。</p>
+<h2>1. Agent 的最小调用协议</h2>
+<p>Agent 必须把 PaperDock 当作一个会产生文件和 JSON 的本地程序：</p>
+<ol>
+<li>建立独立的任务目录，例如 <code>work/task-001/input</code> 和 <code>work/task-001/output</code>。</li>
+<li>不修改原始输入，结果写入新的输出目录。</li>
+<li>用项目虚拟环境调用 CLI。</li>
+<li>检查退出码。</li>
+<li>解析标准输出中的 JSON。</li>
+<li>检查结果文件和必要的业务约束。</li>
+<li>把警告和低置信度明确交给上层流程，不要静默通过。</li>
+</ol>
+<pre><code class="language-sh">PY=.venv/bin/python
+&quot;$PY&quot; -B -m paperdock scan input/毕业证.jpg -o output/毕业证.pdf
+status=$?
+if [ &quot;$status&quot; -ne 0 ]; then
+  echo &quot;PaperDock failed&quot; &gt;&amp;2
+  exit &quot;$status&quot;
+fi
+</code></pre>
+<h2>2. 根据任务选择命令</h2>
+<table>
+<thead>
+<tr>
+<th>任务</th>
+<th>命令</th>
+<th>主要结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>把拍照材料变成扫描件</td>
+<td><code>scan</code></td>
+<td>JPG、图片型 PDF、JSON，必要时透明 PNG</td>
+</tr>
+<tr>
+<td>满足报名图片大小限制</td>
+<td><code>compress</code></td>
+<td>限定字节数以内的 JPG</td>
+</tr>
+<tr>
+<td>身份证正反面合成一页</td>
+<td><code>merge</code></td>
+<td>A4 PDF，可选 JPG</td>
+</tr>
+<tr>
+<td>从 ZIP、DOCX、PDF 拿出材料</td>
+<td><code>extract</code></td>
+<td>原件或内嵌图片</td>
+</tr>
+<tr>
+<td>将明确材料整理成一个 ZIP</td>
+<td><code>pack</code></td>
+<td>同名目录结构的 ZIP</td>
+</tr>
+<tr>
+<td>一次完成扫描、压缩、拼版和原件归档</td>
+<td><code>bundle</code></td>
+<td>最终交付 ZIP</td>
+</tr>
+</tbody>
+</table>
+<p>如果上层流程已经知道所有材料，优先使用 <code>bundle</code>。如果需要逐步检查每一步的结果，分别调用工具。</p>
+<h2>3. Python 读取 JSON</h2>
+<p><code>scan</code> 每成功处理一张照片输出一行 JSON。其他命令输出一个 JSON 对象。Agent 不要把所有标准输出直接当作单个 JSON 解析，应按命令类型处理。</p>
+<pre><code class="language-python">import json
+import subprocess
+from pathlib import Path
+
+project = Path('/path/to/paperdock')
+python = project / '.venv/bin/python'
+out = project / 'work/task-001/output'
+out.mkdir(parents=True, exist_ok=True)
+
+completed = subprocess.run(
+    [str(python), '-B', '-m', 'paperdock',
+     'scan', '/path/to/input.jpg', '-o', str(out / 'result.pdf')],
+    cwd=project,
+    text=True,
+    capture_output=True,
+)
+if completed.returncode != 0:
+    raise RuntimeError(completed.stderr or completed.stdout)
+
+report = json.loads(completed.stdout.strip().splitlines()[-1])
+for key in ('output', 'pdf', 'report'):
+    if report.get(key) and not Path(report[key]).is_file():
+        raise RuntimeError(f'missing output: {key}')
+if report.get('warnings') or report.get('checks', {}).get('safe_fallback'):
+    print('needs review', report.get('warnings', []))
+</code></pre>
+<h2>4. 扫描结果的安全判断</h2>
+<p>Agent 至少检查以下字段：</p>
+<ul>
+<li><code>confidence</code>。它是处理线索的分数，不是真实性评分。</li>
+<li><code>warnings</code>。非空表示需要查看具体风险。</li>
+<li><code>checks.safe_fallback</code>。为 <code>true</code> 时，系统没有确认纸面外缘，保留了整幅输入。</li>
+<li><code>checks.rectified</code>。为 <code>false</code> 时，没有确认透视校正。</li>
+<li><code>checks.transparent_corners</code>。为 <code>true</code> 时，PNG 或 PDF 可能包含确认的透明圆角轮廓。</li>
+<li><code>checks.long_edge_ge_2200</code>。为 <code>false</code> 时，输出长边不足 2200 像素。</li>
+<li><code>checks.skew_lt_0_5</code>。为 <code>false</code> 或 <code>null</code> 时，不能确认倾角小于 0.5 度。</li>
+<li><code>geometry.source_clipped</code>。为 <code>true</code> 时，原照片可能已经把纸张拍出画面。</li>
+</ul>
+<p>建议的处理策略如下：</p>
+<ul>
+<li>低置信度、保留全图或出现风险警告时，交付结果并标记“需要人工复核”。</li>
+<li>不要自动把 <code>safe_fallback</code> 当成失败重试。它是保护内容完整性的保守策略。</li>
+<li>不要通过裁剪、填白或生成像素来掩盖风险。</li>
+<li>不要用 OCR 或生成式模型重写扫描结果中的文字。</li>
+</ul>
+<h2>5. 组合交付的建议</h2>
+<p>报名材料通常可以使用以下流程：</p>
+<pre><code class="language-sh">.venv/bin/python -B -m paperdock bundle \
+  --name '张三+药士' \
+  -o work/task-001/output \
+  --scan input/毕业证.jpg \
+  --card input/身份证正面.jpg input/身份证反面.jpg \
+  --compress input/证件照.png --max-kb 150 \
+  --include input/报名表.pdf
+</code></pre>
+<p>之后 Agent 应检查：</p>
+<ul>
+<li>退出码为 <code>0</code>。</li>
+<li><code>output</code> 指向的 ZIP 存在。</li>
+<li>ZIP 可以正常打开，内部目录与包名相同。</li>
+<li><code>warnings</code> 为空，或者已经把警告交给人工复核。</li>
+<li><code>full_frame_count</code> 是否大于零。</li>
+<li><code>files</code> 中是否包含预期的扫描 PDF、压缩 JPG、拼版 PDF 和原件。</li>
+</ul>
+<p><code>bundle</code> 不会自动扫描整个目录，也不会自动把未列出的文件加入包中。</p>
+<h2>6. 输入限制</h2>
+<ul>
+<li>扫描输入是静态 JPG、JPEG、PNG。</li>
+<li>压缩和拼版支持 JPG、JPEG、PNG、WebP、BMP。</li>
+<li>打包支持图片、PDF、DOC、DOCX、TXT、XLS、XLSX、GIF、TIFF 等材料。</li>
+<li>素材提取支持 ZIP、DOCX、PDF 和其他支持的材料文件。</li>
+<li>页面服务单张照片最大 50 MiB。CLI 还受解码后像素、最长边和比例限制。</li>
+<li>提取结果总量最多 160 MiB、300 个文件，压缩包访问条目最多 2000 个，嵌套最多 3 层。</li>
+</ul>
+<h2>7. 能力边界</h2>
+<p>PaperDock 的扫描链路是传统图像处理加离线模型推理。它会做纸面检测、透视变换、方向分类、光照和颜色增强以及真实圆角掩膜处理。它不会：</p>
+<ul>
+<li>识别并重写文字</li>
+<li>生成缺失的笔画、印章、签名或人像</li>
+<li>判断身份证正反面是否属于同一人</li>
+<li>判断材料是否真实、有效或符合报名资格</li>
+<li>将结果上传到远程服务</li>
+</ul>
+<p>Agent 应把 PaperDock 当作文件预处理工具，上层业务判断应保留自己的证据链。</p>
+</section><section id="troubleshooting"><h2 class="section-title">故障排查</h2><h1>PaperDock 故障排查</h1>
+<h2>双击没有打开页面</h2>
+<p>确认项目根目录存在 <code>.venv/bin/python</code>。如果没有，先按 README 创建虚拟环境并安装依赖。也可以在终端运行：</p>
+<pre><code class="language-sh">.venv/bin/python -B -m paperdock serve --open
+</code></pre>
+<p>如果浏览器未打开，复制终端输出的 <code>http://127.0.0.1:端口/</code> 到浏览器。服务只允许本机访问。</p>
+<h2>页面提示无法连接本机服务</h2>
+<p>通常是启动终端已经退出，或者浏览器页面来自旧端口。关闭旧页面，重新运行 <code>start.command</code>，然后使用新终端输出的地址。</p>
+<h2>输出文件已经存在</h2>
+<p>PaperDock 默认拒绝覆盖已有文件。为本次任务创建新的输出目录，或删除已经确认不需要的旧结果后重试。</p>
+<h2>扫描结果保留了背景</h2>
+<p>查看 JSON 报告中的 <code>checks.safe_fallback</code> 和 <code>warnings</code>。浅色背景、纸张出画、阴影、低对比度或弯折都可能让纸外缘证据不足。系统会优先保留完整材料，不建议用强制裁剪代替检查。</p>
+<h2>扫描出现形变</h2>
+<p>优先使用更高分辨率原图，拍全四角，保持手机与纸面尽量平行，减少反光和折痕。低分辨率无法恢复已经丢失的细节。</p>
+<h2>压缩后仍然不符合要求</h2>
+<p>检查目标值是否按字节计算。PaperDock 使用 <code>1 KB = 1,000 字节</code>。CLI 输出 JSON 中的 <code>output_bytes</code> 是最终实际字节数。</p>
+<h2>ZIP 提取或打包失败</h2>
+<p>检查文件是否被加密、损坏或包含不安全路径。提取和打包有文件数量、展开体积和格式限制。PDF 原件即使不能提取内嵌图片，也可能仍然可以作为原件保留。</p>
+<h2>Agent 需要判断是否成功</h2>
+<p>不要只看标准输出。按顺序检查退出码、JSON、输出文件和 <code>warnings</code>。建议使用 <a href="#agent">Agent 调用指南</a> 中的 Python 示例。</p>
+<h2>开发者自检</h2>
+<pre><code class="language-sh">.venv/bin/python -B -m pip check
+.venv/bin/python -B -m unittest discover -s tests -v
+.venv/bin/python -B tests/verify_rotations.py
+</code></pre>
+</section><section id="product"><h2 class="section-title">产品范围与设计</h2><h1>产品入口与范围</h1>
+<p>PaperDock 的基本单位是一个可独立完成的文件处理任务。扫描与拼版需要观察实际像素，批量处理需要可重复、可测试的结果。两类使用者共享处理代码、输出规格和风险提示。</p>
+<table>
+<thead>
+<tr>
+<th>入口</th>
+<th>解决的问题</th>
+<th>取舍</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CLI</td>
+<td>其他程序、Agent 和高频用户直接操作目录或明确的文件清单</td>
+<td>首版正式集成入口。<code>bundle</code> 可一次交付混合成品，失败和警告可从进程状态及 JSON 读取。无需启动浏览器。</td>
+</tr>
+<tr>
+<td>本地工作台</td>
+<td>用户拖放文件、比对扫描边缘、检查拼版、选择成品、统一下载</td>
+<td>首版面向人的入口。本机服务提供同一套处理逻辑，浏览器负责预览和临时清单。需要 Python 环境。</td>
+</tr>
+<tr>
+<td>独立桌面应用</td>
+<td>面向不愿配置环境的人，提供双击安装、系统打开方式和批量文件管理</td>
+<td>暂缓。需要独立处理各系统的运行时、签名、安装与升级，当前先验证真实分发需求。</td>
+</tr>
+<tr>
+<td>Skill</td>
+<td>把报名清单、材料归类和异常处理写成特定业务的操作规程</td>
+<td>可通过 CLI 外接。核心工具无需 Agent，也不假设所有人都在办理同一项业务。</td>
+</tr>
+</tbody>
+</table>
+<h2>共用的约定</h2>
+<ul>
+<li>扫描和拼版报告区分是否调用扫描、是否检测到纸边及风险提示。低置信度不等于自动验证通过。</li>
+<li>工作台打包区只放用户选中的文件。扫描默认送出 PDF，压缩送出 JPG，拼版送出 PDF。扫描页「下载全部格式」另外保留诊断用文件。</li>
+<li><code>bundle</code> 明确区分要扫描、压缩、拼版和原样保留的输入。文件不会因为处于同一目录就自动进入该包。<code>pack</code> 则用于已经整理完的文件或目录。</li>
+<li>不根据人像猜测身份、不自动判断两面是否属于同一人、不输出报名资格判断。需要时上层 SOP 可先提取素材，再指定用途。</li>
+</ul>
+<h2>项目边界</h2>
+<p><code>paperdock/scanner/</code> 保存扫描算法和模型，<code>images.py</code> 处理压缩、扫描适配和拼版，<code>documents.py</code> 处理提取和打包，<code>bundle.py</code> 负责组合。<code>__main__.py</code> 和 <code>server.py</code> 分别适配命令行和工作台。历史实验、旧网页和真实材料不属于项目。发布时只对独立项目打包。</p>
+</section><section id="third-party"><h2 class="section-title">第三方模型与许可</h2><h1>Third-party assets</h1>
+<p>The two models below are distributed unchanged except for filenames. The loader verifies the SHA-256 digests before inference. No model download is attempted at runtime.</p>
+<ul>
+<li><a href="https://www.modelscope.cn/models/PaddlePaddle/PP-LCNet_x1_0_doc_ori_onnx">PaddlePaddle PP-LCNet document orientation</a>, <code>inference.onnx</code> → <code>paperdock/scanner/models/doc_ori.onnx</code>. <a href="paperdock/scanner/models/MODEL.md">Model card</a>, <a href="paperdock/scanner/models/LICENSE-2.0.txt">Apache-2.0</a>. SHA-256 <code>af9a0a4f317ff0709ce752067807f819cb15d883f8ecad89f28df1c6ee2d9c92</code>.</li>
+<li><a href="https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet">OpenCV Zoo YuNet</a>, <code>face_detection_yunet_2026may.onnx</code> → <code>paperdock/scanner/models/yunet.onnx</code>. <a href="paperdock/scanner/models/YUNET-LICENSE.txt">MIT</a>. SHA-256 <code>ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0</code>.</li>
+</ul>
+<p>Runtime dependencies listed in <code>requirements.txt</code> are installed separately. Their licenses apply to their respective packages.</p>
+</section></main></body></html>

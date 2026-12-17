@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=65", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "paperdock"
+dynamic = ["version", "dependencies"]
+description = "Offline document scanning, image compression, two-sided card layout and ZIP packaging"
+readme = "README.md"
+requires-python = ">=3.10"
+
+[project.scripts]
+paperdock = "paperdock.__main__:main"
+
+[tool.setuptools]
+packages = ["paperdock", "paperdock.scanner"]
+include-package-data = false
+
+[tool.setuptools.dynamic]
+version = {attr = "paperdock.__version__"}
+dependencies = {file = ["requirements.txt"]}
+
+[tool.setuptools.package-data]
+paperdock = ["web/index.html", "web/style.css", "web/app.js", "web/archive.js", "web/tools.js", "web/logo.svg", "web/import.svg", "web/card.jpg", "web/certificate.jpg", "web/sample.jpg", "web/sample.json"]
+"paperdock.scanner" = ["models/doc_ori.onnx", "models/yunet.onnx", "models/inference.yml", "models/MODEL.md", "models/LICENSE-2.0.txt", "models/YUNET-LICENSE.txt"]

@@ -1,0 +1,5 @@
+numpy==2.2.6
+opencv-python-headless==5.1.0.95
+Pillow==12.3.0
+pypdf==7.4.0
+typing_extensions==4.16.0
