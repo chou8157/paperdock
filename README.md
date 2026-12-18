@@ -2,22 +2,33 @@
 
 本地文档工具箱，支持复印件扫描、图片压缩、双面证件拼版、素材提取和 ZIP 打包。工作台和命令行共用处理代码。运行时无需联网、账号、Apple Vision 或云模型。
 
-**第一次用**　下载并完整解压 `paperdock-0.1.1-source.zip`。新电脑需要先安装 Python 和依赖。配置好后，macOS 双击 `start.command`，Windows 双击 `start.cmd`。不要直接打开 `paperdock/web/index.html`。
+## 下载安装
+
+[打开 GitHub 发布页](https://github.com/chou8157/paperdock/releases/latest)，按电脑选择一个安装包。桌面版自带 Python 和模型，下载安装包后可断网安装和使用。
+
+| 平台 | 文件 | 安装方式 |
+| --- | --- | --- |
+| macOS 15 及以上，Apple Silicon（M 系列） | `PaperDock-0.2.0-macOS-arm64.dmg` | 打开 DMG，将 PaperDock 拖到 Applications，从「应用程序」启动 |
+| Windows 10 / 11，x64 | `PaperDock-0.2.0-Windows-x64-Setup.exe` | 双击安装，完成后从开始菜单打开 PaperDock |
+
+这两个安装包用于桌面电脑。Mac 版未做 Apple 公证，Windows 版未签名，首次运行可能有系统提示。请核对下载来源和 [SHA-256 校验方法](docs/troubleshooting.md)。
+
+启动后默认浏览器会打开本机工作台。请保留 PaperDock 启动窗口，完成后先下载结果，再点「退出」。下次直接打开 PaperDock，不用重新安装。
 
 | 谁来用 | 从这里开始 |
 | --- | --- |
 | 普通用户 | [离线 HTML 手册](docs/manual.html) · [页面使用手册](docs/user-guide.md) · [故障排查](docs/troubleshooting.md) |
 | 批处理、脚本开发者 | [CLI 使用手册](docs/cli.md)，含可顺序运行的完整样例 |
 | 有本地执行权限的 Agent | [Agent 调用指南](docs/agent-guide.md)，含交接提示词、校验代码和失败处理 |
-| 维护者 | [产品范围与设计](docs/product.md) · [第三方模型与许可](THIRD_PARTY.md) |
+| 维护者 | [桌面版构建](docs/desktop.md) · [产品范围与设计](docs/product.md) · [第三方模型与许可](THIRD_PARTY.md) |
 
 ![工作台对比原始照片和扫描件，图中为虚构证书](docs/workbench.png)
 
-## 首次准备环境
+## 源码安装（CLI、Agent 或开发者）
 
-源码包带模型、虚构样张、两种启动脚本和手册，不含 Python、依赖安装包或 `.venv`。当前验证环境为 macOS Apple Silicon、Python 3.10.10。以下以 Python 3.10 为例。Windows 和 Linux 尚未实机验收。`.whl` 供已有 Python 环境的开发者安装，单独发这个文件不包含项目根目录的启动脚本和整套手册。
+桌面版用户可跳过本节。命令行用户从同一发布页下载 Source code (zip) 并完整解压。源码包含模型、虚构样张、启动脚本和手册。以下以 Python 3.10 为例。
 
-解压后进入包含 `requirements.txt` 的 `paperdock` 目录。初次安装依赖通常需要联网，处理材料时可以断网。下列命令只在项目内创建环境。已有能用的 `.venv` 时直接启动，无需重复安装。
+解压后进入包含 `requirements.txt` 的项目目录。初次安装依赖通常需要联网，处理材料时可以断网。下列命令只在项目内创建环境。已有能用的 `.venv` 时直接启动，无需重复安装。
 
 ### macOS
 
@@ -45,7 +56,7 @@ py -3.10 -m venv .venv
 .venv\Scripts\python.exe -m paperdock serve --open
 ```
 
-看到版本 `0.1.1` 后，最后一行会启动工作台。保持终端打开。浏览器没有自动打开时，复制终端显示的 `http://127.0.0.1:端口/` 地址。需要自己选择浏览器时，去掉 `--open`。用完先下载结果，然后在终端按 `Ctrl+C`。
+看到版本 `0.2.0` 后，最后一行会启动工作台。保持终端打开。浏览器没有自动打开时，复制终端显示的 `http://127.0.0.1:端口/` 地址。需要自己选择浏览器时，去掉 `--open`。用完先下载结果，然后在终端按 `Ctrl+C`。
 
 ### 目标电脑完全离线
 
@@ -81,7 +92,7 @@ py -3.10 -m venv .venv
 
 - 自动校正、轮廓拟合、重采样和光照增强会改变像素。程序不会补写文字、签名和印章，也不提供 OCR 文本层。无法可靠找边时可能保留整幅照片。保留原件，按报告区分成功生成与质量风险。
 - 运行过程只访问本机。已达标的 JPEG、原样打包的文件可能保留定位等元数据。报告可能含原文件名或路径。页面关闭或刷新会丢失未下载结果。
-- 分享本地构建时使用 `dist/` 中的源码 ZIP。不要压缩整个开发目录，里面可能有 `private/` 中的真实材料、环境和本地输出。项目自身的开源许可证尚未选定。
+- 分享时使用发布页上的安装包或源码。不要压缩整个开发目录，里面可能有 `private/` 中的真实材料、环境和本地输出。项目自身的开源许可证尚未选定。
 
 ## 开发验证
 
