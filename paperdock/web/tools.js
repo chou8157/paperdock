@@ -99,11 +99,32 @@ export function setup({notify, download, scanFiles, selection, scans}) {
   };
 
   // A package is a snapshot of explicitly selected outputs, independent of each tool's queue.
+  function packEntry(entry) {
+    if (entry instanceof Blob) {
+      return {file:entry, preview:/^image\/(jpeg|png|webp|bmp|gif|tiff)$/i.test(entry.type) ? entry : null};
+    }
+    return {file:entry.file, preview:entry.preview || (entry.file && /^image\/(jpeg|png|webp|bmp|gif|tiff)$/i.test(entry.file.type) ? entry.file : null)};
+  }
+  function previewPack(item) {
+    if (!item.preview) return;
+    $('packPreviewImage').src = item.previewUrl;
+    $('packPreviewTitle').textContent = item.file.name;
+    $('packViewer').showModal();
+  }
+  function releasePack(item) {
+    if (item.previewUrl) {
+      URL.revokeObjectURL(item.previewUrl);
+      delete item.previewUrl;
+    }
+  }
   function addPack(list) {
     const before = packaged.length;
-    for (const file of list) {
-      if (packaged.some(p=>p.file === file)) continue;
-      packaged.push({file, label:stem(file.name)});
+    for (const raw of list) {
+      const entry = packEntry(raw);
+      if (!entry.file || packaged.some(p=>p.file === entry.file)) continue;
+      entry.label = stem(entry.file.name);
+      entry.previewUrl = entry.preview ? URL.createObjectURL(entry.preview) : null;
+      packaged.push(entry);
     }
     renderPack();
     const count = packaged.length - before;
@@ -111,14 +132,28 @@ export function setup({notify, download, scanFiles, selection, scans}) {
   }
   function renderPack() {
     $('packed').replaceChildren();
-    $('packNote').textContent = '压缩包与内部文件夹同名。自动整理文件名中的日期和微信图片编号。';
+    $('packNote').textContent = '压缩包与内部文件夹同名。自动整理文件名中的日期和微信图片编号。点击缩略图可查看大图。';
     $('badge').hidden = $('makeZip').disabled = $('emptyPack').disabled = !packaged.length;
     $('packEmpty').hidden = !!packaged.length;
     $('badge').textContent = packaged.length;
     $('packCount').textContent = packaged.length ? `${packaged.length} 个文件` : '';
     for (const item of packaged) {
       const {file} = item;
-      const {info,actions} = row($('packed'), '', bytes(file.size));
+      const {info,actions,wrap} = row($('packed'), '', bytes(file.size));
+      if (item.preview) {
+        const thumb = el('img');
+        thumb.src = item.previewUrl;
+        thumb.alt = `预览 ${file.name}`;
+        thumb.title = '点击查看大图';
+        thumb.tabIndex = 0;
+        thumb.onclick = () => previewPack(item);
+        thumb.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); previewPack(item); } };
+        wrap.prepend(thumb);
+      } else {
+        const type = el('div', (file.name.split('.').pop() || '文件').toUpperCase(), 'fileType');
+        type.title = '该文件暂不支持图片预览';
+        wrap.prepend(type);
+      }
       const input = el('input');
       input.value = item.label;
       input.maxLength = 65;
@@ -127,10 +162,11 @@ export function setup({notify, download, scanFiles, selection, scans}) {
       const editor = el('label', null, 'number');
       editor.append(input, file.name.slice(stem(file.name).length));
       info.firstChild.replaceWith(editor);
-      actions.append(button('移除', ()=>{packaged.splice(packaged.indexOf(item),1);renderPack();},'quiet'));
+      if (item.preview) actions.append(button('预览', ()=>previewPack(item)));
+      actions.append(button('移除', ()=>{releasePack(item);packaged.splice(packaged.indexOf(item),1);renderPack();},'quiet'));
     }
   }
-  $('emptyPack').onclick = () => {packaged.length=0;renderPack();};
+  $('emptyPack').onclick = () => {packaged.splice(0).forEach(releasePack);renderPack();};
   $('makeZip').onclick = async () => {
     if (packaged.some(p=>!p.label.trim())) return notify('文件名不能为空。');
     const list = packaged.map(({file,label})=>asFile(file,label.trim()+file.name.slice(stem(file.name).length)));
@@ -147,8 +183,8 @@ export function setup({notify, download, scanFiles, selection, scans}) {
     if (!item[ext+'File']) item[ext+'File'] = asFile(item[ext], stem(item.name)+'.'+ext);
     return item[ext+'File'];
   }
-  $('sendPack').onclick = () => addPack([scanned(selection(),'pdf')]);
-  $('sendBatch').onclick = () => addPack(scans().filter(i=>i.state==='done').map(i=>scanned(i,'pdf')));
+  $('sendPack').onclick = () => { const item = selection(); addPack([{file:scanned(item,'pdf'), preview:item.jpg}]); };
+  $('sendBatch').onclick = () => addPack(scans().filter(i=>i.state==='done').map(item=>({file:scanned(item,'pdf'), preview:item.jpg})));
   $('sendCompress').onclick = () => {addImages([scanned(selection(),'jpg')]);location.hash='compress';};
 
   function refreshImages() {
@@ -254,7 +290,7 @@ export function setup({notify, download, scanFiles, selection, scans}) {
   $('doScan').onchange = updateCards;
   $('cardJpg').onclick = () => download(merged.jpg,merged.jpg.name);
   $('cardPdf').onclick = () => download(merged.pdf,merged.pdf.name);
-  $('cardZip').onclick = () => addPack([merged.pdf]);
+  $('cardZip').onclick = () => addPack([{file:merged.pdf, preview:merged.jpg}]);
   updateCards();
 
   let extracting = 0;

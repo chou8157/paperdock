@@ -2,7 +2,7 @@
 
 本地文档工具箱，支持复印件扫描、图片压缩、双面证件拼版、素材提取和 ZIP 打包。工作台和命令行共用处理代码。运行时无需联网、账号、Apple Vision 或云模型。
 
-**第一次用**　下载并完整解压 `paperdock-0.1.0-source.zip`。新电脑需要先安装 Python 和依赖。配置好后，macOS 双击 `start.command`，Windows 双击 `start.cmd`。不要直接打开 `paperdock/web/index.html`。
+**第一次用**　下载并完整解压 `paperdock-0.1.1-source.zip`。新电脑需要先安装 Python 和依赖。配置好后，macOS 双击 `start.command`，Windows 双击 `start.cmd`。不要直接打开 `paperdock/web/index.html`。
 
 | 谁来用 | 从这里开始 |
 | --- | --- |
@@ -45,7 +45,7 @@ py -3.10 -m venv .venv
 .venv\Scripts\python.exe -m paperdock serve --open
 ```
 
-看到版本 `0.1.0` 后，最后一行会启动工作台。保持终端打开。浏览器没有自动打开时，复制终端显示的 `http://127.0.0.1:端口/` 地址。需要自己选择浏览器时，去掉 `--open`。用完先下载结果，然后在终端按 `Ctrl+C`。
+看到版本 `0.1.1` 后，最后一行会启动工作台。保持终端打开。浏览器没有自动打开时，复制终端显示的 `http://127.0.0.1:端口/` 地址。需要自己选择浏览器时，去掉 `--open`。用完先下载结果，然后在终端按 `Ctrl+C`。
 
 ### 目标电脑完全离线
 

@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from paperdock.scanner import geometry, rounded, scan
+from paperdock.scanner import enhance, geometry, rounded, scan
 
 
 def make_card(radius=51, background=(22, 43, 82), w=1320, projected=False):
@@ -154,6 +154,13 @@ class CornerTest(unittest.TestCase):
         rounded.soften_fringe(band)
         np.testing.assert_array_equal(band[:, :60], original[:, :60])
         self.assertGreater(int(band[0, -1, 0]), 200)
+
+    def test_face_protection_does_not_create_luminance_mask_boundary(self):
+        # 人像保护只能降低颜色增益，不能让椭圆区域改变纸面亮度。
+        image = np.full((360, 520, 3), (225, 225, 225), dtype='uint8')
+        with_face = enhance.enhance(image, [(190, 95, 140, 170)])
+        without_face = enhance.enhance(image, [])
+        np.testing.assert_array_equal(with_face, without_face)
 
 
 if __name__ == '__main__':

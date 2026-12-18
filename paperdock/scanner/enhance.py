@@ -89,14 +89,20 @@ def enhance(img, faces=(), bw=False):
     corner_light(img, gray, field, tone)
     if bw:
         return np.uint8(np.clip((tone - 139) * 2.4 + 121, 0, 255))
-    # 轻度羽化人脸邻域，避免把肤色按纸面白化。
-    mask = np.zeros((h, w), np.float32)
+    # 人像保护只作用于颜色增益，不回混整块原始 RGB。
+    # 回混原始像素会让人脸椭圆与纸面增强结果形成可见的暗边，像凭空套上黑圈。
+    face_mask = np.zeros((h, w), np.float32)
     for x, y, fw, fh in faces:
         center = (round(x + 0.5 * fw), round(y + 0.55 * fh))
-        cv2.ellipse(mask, center, (max(1, round(fw * 0.97)), max(1, round(fh * 1.24))), 0, 0, 360, 1, -1)
+        cv2.ellipse(face_mask, center, (max(1, round(fw * 0.97)), max(1, round(fh * 1.24))), 0, 0, 360, 1, -1)
     if len(faces):
-        small = cv2.resize(mask, (max(1, w // 8), max(1, h // 8)), interpolation=cv2.INTER_AREA)
-        mask = cv2.resize(cv2.GaussianBlur(small, (0, 0), max(1, min(w, h) / 800)), (w, h))
+        small = cv2.resize(face_mask, (max(1, w // 8), max(1, h // 8)), interpolation=cv2.INTER_AREA)
+        face_mask = cv2.resize(
+            cv2.GaussianBlur(small, (0, 0), max(1, min(w, h) / 800)),
+            (w, h),
+            interpolation=cv2.INTER_CUBIC,
+        )
+        face_mask = np.clip(face_mask, 0, 1)
     result = np.empty_like(img)
     for start in range(0, h, 384):
         rows = slice(start, start + 384)
@@ -107,11 +113,10 @@ def enhance(img, faces=(), bw=False):
         # 淡章、彩签保持色差，鲜艳照片限制增益，避免红通道溢出。
         vivid = np.clip((saturation - 12) / 75, 0, 1)
         factor = np.clip(1.20 * gain[rows, :, None], 1.15, 1.68) - 0.24 * vivid
+        # 人像区域只把颜色增益降到接近原始色彩，亮度仍沿用统一的纸面增强结果。
+        # 这样不会在椭圆掩膜边缘形成一圈不同亮度的边界。
+        protection = face_mask[rows, :, None] * np.clip((246 - g) / 65, 0, 1)
+        factor -= protection * np.clip(factor - 1.0, 0, None)
         out = tone[rows, :, None] + chroma * factor
-        original = (a - cast[rows] * 0.38) * (
-            1 + (np.minimum(gain[rows, :, None], 1.36) - 1) * 0.42
-        ) + 0.65 * detail[rows, :, None]
-        guard = np.maximum(mask[rows, :, None] * np.clip((246 - g) / 65, 0, 1), 0.48 * vivid**2)
-        out += guard * (original - out)
         result[rows] = np.uint8(np.clip(out + 0.5, 0, 255))
     return result

@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PaperDock 离线使用手册</title><style>
 :root{color-scheme:light;--ink:#17233c;--muted:#59677f;--line:#dbe3ef;--blue:#2559db;--bg:#f6f8fc;--card:#fff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}header{background:#fff;border-bottom:1px solid var(--line);padding:28px max(24px,calc((100% - 1100px)/2));position:sticky;top:0;z-index:2}header h1{margin:0 0 4px;font-size:28px}header p{margin:0;color:var(--muted)}nav{max-width:1100px;margin:16px auto 0;display:flex;gap:8px;flex-wrap:wrap}nav a{color:var(--blue);border:1px solid #c9d7fb;border-radius:999px;padding:5px 12px;text-decoration:none;background:#f5f8ff}main{max-width:1100px;margin:24px auto;padding:0 24px 80px}section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 34px;margin:0 0 22px;box-shadow:0 2px 9px #233b6810}section>h1:first-child{display:none}.section-title{font-size:24px;margin:0 0 20px;padding-bottom:12px;border-bottom:1px solid var(--line)}h1,h2,h3{line-height:1.35}h1{font-size:26px}h2{font-size:21px;margin-top:28px}h3{font-size:17px;margin-top:24px}p{margin:10px 0}a{color:var(--blue)}code{background:#eef2f8;border-radius:4px;padding:2px 5px;font-size:.92em}pre{overflow:auto;background:#17233c;color:#eef4ff;padding:15px 17px;border-radius:9px;line-height:1.55}pre code{background:transparent;padding:0;color:inherit}table{width:100%;border-collapse:collapse;margin:14px 0}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:#f3f6fb}blockquote{border-left:4px solid #9eb7f6;padding-left:14px;color:var(--muted)}img{max-width:100%;height:auto;border-radius:8px}li{margin:3px 0}.notice{max-width:1100px;margin:20px auto 0;padding:14px 18px;border-radius:10px;background:#fff6d9;border:1px solid #f1d47a;color:#6b5312}@media(max-width:700px){header{position:static;padding:22px 18px}main{padding:0 12px 50px}section{padding:22px 18px}.notice{margin:12px}.section-title{font-size:21px}}</style></head><body><header><h1>PaperDock 离线使用手册</h1><p>页面、CLI、Agent 调用和故障排查。所有文件在本机处理。</p><nav><a href="#readme">项目首页与安装</a><a href="#user">普通用户页面使用手册</a><a href="#cli">CLI 使用手册</a><a href="#agent">Agent 调用指南</a><a href="#troubleshooting">故障排查</a><a href="#product">产品范围与设计</a><a href="#third-party">第三方模型与许可</a></nav></header><div class="notice">这是项目内置的静态手册，不需要联网。请先阅读“项目首页与安装”，再按使用场景进入页面手册或 CLI 手册。</div><main><section id="readme"><h2 class="section-title">项目首页与安装</h2><h1>PaperDock</h1>
 <p>本地文档工具箱，支持复印件扫描、图片压缩、双面证件拼版、素材提取和 ZIP 打包。工作台和命令行共用处理代码。运行时无需联网、账号、Apple Vision 或云模型。</p>
-<p><strong>第一次用</strong>　下载并完整解压 <code>paperdock-0.1.0-source.zip</code>。新电脑需要先安装 Python 和依赖。配置好后，macOS 双击 <code>start.command</code>，Windows 双击 <code>start.cmd</code>。不要直接打开 <code>paperdock/web/index.html</code>。</p>
+<p><strong>第一次用</strong>　下载并完整解压 <code>paperdock-0.1.1-source.zip</code>。新电脑需要先安装 Python 和依赖。配置好后，macOS 双击 <code>start.command</code>，Windows 双击 <code>start.cmd</code>。不要直接打开 <code>paperdock/web/index.html</code>。</p>
 <table>
 <thead>
 <tr>
@@ -50,7 +50,7 @@ py -3.10 -m venv .venv
 .venv\Scripts\python.exe -m paperdock --version
 .venv\Scripts\python.exe -m paperdock serve --open
 </code></pre>
-<p>看到版本 <code>0.1.0</code> 后，最后一行会启动工作台。保持终端打开。浏览器没有自动打开时，复制终端显示的 <code>http://127.0.0.1:端口/</code> 地址。需要自己选择浏览器时，去掉 <code>--open</code>。用完先下载结果，然后在终端按 <code>Ctrl+C</code>。</p>
+<p>看到版本 <code>0.1.1</code> 后，最后一行会启动工作台。保持终端打开。浏览器没有自动打开时，复制终端显示的 <code>http://127.0.0.1:端口/</code> 地址。需要自己选择浏览器时，去掉 <code>--open</code>。用完先下载结果，然后在终端按 <code>Ctrl+C</code>。</p>
 <h3>目标电脑完全离线</h3>
 <p>在系统、CPU 架构、Python 版本均相同的联网电脑上，进入解压目录并按上文创建 <code>.venv</code>。运行下面的第一条命令准备完整的 <code>wheels/</code>。把源码包和 <code>wheels/</code> 带到目标电脑，解压后将 <code>wheels/</code> 放在 <code>requirements.txt</code> 旁，<strong>用目标电脑自己的 Python 创建 <code>.venv</code></strong>，再执行其余命令。Windows 将 <code>.venv/bin/python</code> 换为 <code>.venv\Scripts\python.exe</code>。</p>
 <pre><code class="language-sh"># 联网电脑
@@ -176,7 +176,7 @@ py -3.10 -m venv .venv
 <h2>6. ZIP 打包</h2>
 <ol>
 <li>从其他工具点「加入打包」，或在本页用「添加文件」「选择文件夹」。直接添加的原件不会自动扫描或压缩。支持 JPG、JPEG、PNG、WebP、BMP、GIF、TIF、TIFF、PDF、DOC、DOCX、TXT、XLS、XLSX。ZIP 请先提取，JSON 报告另存。</li>
-<li>核对清单，可改名、移除，扩展名由程序保留。<strong>清单记录加入时的版本</strong>。改过压缩限额、重新拼版后，在清单中移除旧版，再加入新版。清空某个工具不会自动清空打包清单。</li>
+<li>核对清单，可改名、移除，图片会显示缩略图。点击缩略图或「预览」可在小窗查看大图，PDF 和办公文档显示文件类型标识。扩展名由程序保留。<strong>清单记录加入时的版本</strong>。改过压缩限额、重新拼版后，在清单中移除旧版，再加入新版。清空某个工具不会自动清空打包清单。</li>
 <li>输入名称，例如 <code>示例+材料</code>，点「打包下载」。得到 <code>示例+材料.zip</code>，内部只有一个同名目录。程序会整理日期尾缀、微信图片编号和重名。按页面校验清单核对最终名称、数量和大小。</li>
 </ol>
 <h3>一套报名材料的做法</h3>
@@ -188,7 +188,7 @@ py -3.10 -m venv .venv
 <li>服务仅在本机运行。保存后可在终端按 <code>Ctrl+C</code> 停止，默认无访问约 30 分钟也会退出。遇到问题看<a href="#troubleshooting">故障排查</a>。</li>
 </ul>
 </section><section id="cli"><h2 class="section-title">CLI 使用手册</h2><h1>PaperDock CLI 使用手册</h1>
-<p>适用版本 <code>0.1.0</code>，扫描引擎 <code>portable-1.2</code>。首次安装看 <a href="#readme">README</a>。文件处理命令可独立运行，无需启动工作台。<code>serve</code> 单独负责启动工作台。</p>
+<p>适用版本 <code>0.1.1</code>，扫描引擎 <code>portable-1.2</code>。首次安装看 <a href="#readme">README</a>。文件处理命令可独立运行，无需启动工作台。<code>serve</code> 单独负责启动工作台。</p>
 <h2>1. 从内置样张开始</h2>
 <p>在包含 <code>requirements.txt</code> 的源码根目录打开终端，先激活本目录的虚拟环境。下文的 <code>python</code> 均指此环境的解释器。</p>
 <pre><code class="language-sh"># macOS 或 Linux，使用 sh、bash 或 zsh
