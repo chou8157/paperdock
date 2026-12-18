@@ -12,6 +12,7 @@
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6c0 5-3.3 8.7-8 11-4.7-2.3-8-6-8-11V5z"/><path d="m8.5 11.5 2.5 2.6 4.8-5"/></symbol>
     <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6c-1.2.7-1.5 1-1.5 2m0 3.3v.1"/></symbol>
+    <symbol id="pencil" viewBox="0 0 24 24"><path d="m15 5 4 4M4 16 17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5Z"/></symbol>
     <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
     <symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
     <symbol id="folder" viewBox="0 0 24 24"><path d="M2 6a2 2 0 0 1 2-2h5l2.7 3H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 10h20"/></symbol>
@@ -67,14 +68,14 @@
     </section>
     <section id="queue" hidden aria-label="已添加的照片">
       <div class="queue-title"><strong id="count"></strong><span id="progress" aria-live="polite"></span>
-        <button id="sendBatch">全部加入打包</button><button id="zipAll"><svg><use href="#zip"/></svg>下载全部格式</button>
+        <button id="sendBatch">全部加入打包</button><span class="zip-action"><button id="zipAll"><svg><use href="#zip"/></svg>下载全部格式</button><button class="icon rename" id="renameScanZip" aria-label="重命名复印件扫描 ZIP" title="重命名复印件扫描 ZIP"><svg aria-hidden="true"><use href="#pencil"/></svg></button></span>
         <button id="clear"><svg><use href="#trash"/></svg>清空</button>
       </div>
       <div id="list"></div>
     </section>
     <section class="workspace" aria-label="扫描预览" id="workspace">
       <div class="tools">
-        <div class="title"><svg><use href="#photo"/></svg><h2 id="filename">结业证书.jpg</h2><span id="sampleTag">演示样张</span><button id="tryCard">试扫圆角卡片</button></div>
+        <div class="title"><svg><use href="#photo"/></svg><h2 id="filename">结业证书</h2><button class="icon rename" id="renameScan" aria-label="重命名扫描件" title="重命名扫描件"><svg aria-hidden="true"><use href="#pencil"/></svg></button><span id="sampleTag">演示样张</span><button id="tryCard">试扫圆角卡片</button></div>
         <div class="control">
           <div class="switch" role="group" aria-label="对比方式">
             <button id="side" aria-pressed="true"><svg><use href="#split"/></svg>并排对比</button>
@@ -120,6 +121,12 @@
           <button id="savePdf" class="btn primary"><svg><use href="#download"/></svg>下载 PDF</button></div>
       </div>
     </section>
+    <section id="scanSetting" hidden class="setting scan-setting" aria-label="扫描增强强度">
+      <label for="enhancementLevel">增强强度</label>
+      <input type="range" id="enhancementLevel" min="0" max="4" step="1" value="2" aria-describedby="enhancementHelp">
+      <output id="enhancementValue" for="enhancementLevel">标准增强</output>
+      <button id="applyEnhancement" class="btn" type="button">生成当前档位</button><small id="enhancementHelp">每张图片单独保存已生成档位。切换到已生成档位会直接展示，未生成档位只处理当前图片。</small>
+    </section>
     <p class="hint" id="hint">这是虚构样张。添加自己的照片后，系统会自动识别纸边、校正方向并增强画面。</p>
     <noscript>请在浏览器中启用 JavaScript 后重新打开页面。</noscript>
     </section>
@@ -130,7 +137,7 @@
         <div class="actions"><button class="btn primary"><svg><use href="#plus"/></svg>选择图片</button><button class="btn" data-select="compressDir"><svg><use href="#folder"/></svg>选择文件夹</button></div>
         <input type="file" hidden multiple accept=".jpg,.jpeg,.png,.webp,.bmp" id="compressInput"><input type="file" hidden multiple webkitdirectory id="compressDir">
       </div>
-      <div class="workspace"><div class="tools"><h2>压缩结果 <small id="compressCount"></small></h2><div class="actions"><button class="quiet" id="emptyImages">清空</button><button class="btn" id="compressZip" disabled>全部下载</button><button id="packImages" class="btn primary" disabled>全部加入打包</button></div></div>
+      <div class="workspace"><div class="tools"><h2>压缩结果 <small id="compressCount"></small></h2><div class="actions"><button class="quiet" id="emptyImages">清空</button><span class="zip-action"><button class="btn" id="compressZip" disabled>全部下载</button><button class="icon rename" id="renameCompressZip" aria-label="重命名图片压缩 ZIP" title="重命名图片压缩 ZIP"><svg aria-hidden="true"><use href="#pencil"/></svg></button></span><button id="packImages" class="btn primary" disabled>全部加入打包</button></div></div>
         <div id="compressed" aria-live="polite"></div><div class="empty" id="compressEmpty"><svg><use href="#minify"/></svg><h3>还没有图片</h3><p>已达标的 JPG 保留原文件，其他图片优先保留分辨率。</p><button class="link" id="tryCompress">用样张试一试</button></div></div>
     </section>
     <section id="mergePanel" data-panel="merge" hidden>
@@ -141,10 +148,11 @@
           <input type="file" id="frontInput" hidden accept=".jpg,.jpeg,.png"><input type="file" id="backInput" hidden accept=".jpg,.jpeg,.png">
         </div>
         <div class="row gap"><button class="link" id="swap"><svg><use href="#arrows"/></svg>交换正反面</button><button id="resetCard" class="quiet">清空</button></div>
-        <div class="setting options"><label><input type="checkbox" checked id="doScan">先扫描两面，再拼版</label><p>已处理过的图片可关闭此项。按原比例居中排版，不强制拉伸。</p></div>
+        <div class="setting options"><label><input type="checkbox" checked id="doScan">先扫描两面，再拼版</label><p>勾选后会先做复印件扫描，再按原比例居中排版。不勾选则直接使用原图拼版。</p><label for="cardEnhancementLevel">身份证扫描增强</label><input type="range" id="cardEnhancementLevel" min="0" max="4" step="1" value="2"><output id="cardEnhancementValue" for="cardEnhancementLevel">标准增强</output><small>只影响身份证页面，不跟随复印件扫描页面的档位。</small></div>
+        <div class="actions merge-actions"><button class="btn primary" id="generateCard" disabled>开始生成拼版</button></div>
         <div id="mergeStatus" role="status"></div><div id="mergeNotes" hidden></div>
       </div>
-      <div class="workspace sheet"><div class="tools"><h2>拼版预览</h2><small>单页 A4 · 竖版</small></div>
+      <div class="workspace sheet"><div class="tools"><div class="title"><h2 id="cardName">身份证拼版</h2><button class="icon rename" id="renameCard" aria-label="重命名身份证拼版" title="重命名身份证拼版"><svg aria-hidden="true"><use href="#pencil"/></svg></button></div><small>单页 A4 · 竖版</small></div>
         <div id="paperMat"><div id="paper"><div>正面</div><div>反面</div><img id="merged" hidden alt="拼版结果"></div></div>
         <div class="actions"><button class="btn" id="cardJpg" disabled>下载 JPG</button><button class="btn" id="cardZip" disabled>加入打包</button><button class="btn primary" id="cardPdf" disabled>下载 PDF</button></div>
       </div></div>
@@ -152,7 +160,7 @@
     <section id="extractPanel" data-panel="extract" hidden>
       <div class="drop" data-select="extractInput"><img class="art" src="/import.svg" alt=""><div class="intro"><h2>拖入文档，提取素材</h2><p>支持 ZIP、DOCX 和 PDF，可一次添加多个文件</p></div>
         <button class="btn primary"><svg><use href="#plus"/></svg>选择文档</button><input type="file" multiple hidden id="extractInput" accept=".zip,.docx,.pdf"></div>
-      <div class="workspace"><div class="tools"><h2>提取结果 <small id="extractCount"></small></h2><div class="actions"><button class="quiet" id="emptyDocs">清空</button><button class="btn" id="extractZip" disabled>全部下载</button></div></div>
+      <div class="workspace"><div class="tools"><h2>提取结果 <small id="extractCount"></small></h2><div class="actions"><button class="quiet" id="emptyDocs">清空</button><span class="zip-action"><button class="btn" id="extractZip" disabled>全部下载</button><button class="icon rename" id="renameExtractZip" aria-label="重命名提取素材 ZIP" title="重命名提取素材 ZIP"><svg aria-hidden="true"><use href="#pencil"/></svg></button></span></div></div>
         <div id="extracted" aria-live="polite"></div><div class="empty" id="extractEmpty"><svg><use href="#unpack"/></svg><h3>还没有素材</h3><p>解开压缩包、提取 Word 内嵌图片，保留 PDF 原件。<br>简单图片型 PDF 会额外提取内嵌图片。</p></div></div>
     </section>
     <section id="packPanel" data-panel="pack" hidden>
@@ -165,6 +173,13 @@
         <p id="packNote" class="footnote" role="status">压缩包与内部文件夹同名。自动整理文件名中的日期和微信图片编号。</p></div>
     </section>
   </main>
+  <dialog id="renameDialog" aria-labelledby="renameTitle">
+    <div class="heading"><h2 id="renameTitle">重命名</h2><button class="icon close" aria-label="关闭重命名"><svg><use href="#close"/></svg></button></div>
+    <label for="renameInput" id="renameLabel">文件名</label>
+    <div class="number"><input id="renameInput" maxlength="65" autocomplete="off" autofocus aria-describedby="renameHint renameError"><span id="renameSuffix"></span></div>
+    <p id="renameHint"></p><p id="renameError" role="alert" hidden></p>
+    <div class="actions"><button class="btn" id="renameNo">取消</button><button class="btn primary" id="renameYes">保存名称</button></div>
+  </dialog>
   <dialog id="resetDialog"><h2>清空整个工作台？</h2><p>所有工具中尚未下载的文件都会丢失，原件不受影响。</p><div class="actions"><button class="btn close">取消</button><button class="btn primary" id="resetAll">清空</button></div></dialog>
 
   <div id="dragLayer" hidden><img src="/import.svg" alt="">松开鼠标以添加文件</div>
@@ -175,8 +190,8 @@
     <h3>添加照片</h3><p>把 JPG、PNG 或文件夹拖到此页面，也可以按 Ctrl V 或 ⌘ V 粘贴图片。单张最大 50 MB、5200 万像素。请尽量拍全纸张四角，避开反光。</p>
     <h3>查看效果</h3><p>添加后自动识别纸边、校正方向并增强画面。点图片可放大检查，切换到滑动对比可左右拖动。点击置信度可查看处理详情。</p>
     <h3>圆角卡片</h3><p>自动测量实拍轮廓。确认的圆角外部会变透明，无法确认的角保留原样。点击底色可在网格、白纸和深蓝之间切换，只影响预览。</p>
-    <h3>保存扫描件</h3><p>需要透明背景时下载透明 PNG。JPG 会合成白底，单页 A4 PDF 保留已确认的轮廓。批量 ZIP 包含成功的 JPG、PDF、报告和可用的透明 PNG。</p>
-    <h3>图片压缩与拼版</h3><p>压缩按 1 KB = 1,000 字节计算。身份证请先放人像面，再放国徽面，第二张添加后自动拼成一页。</p>
+    <h3>保存扫描件</h3><p>各页面都可以直接下载。要改名，点文件名旁的铅笔。扫描件的JPG、PDF、PNG 和 JSON 报告会共用这个名称，扩展名自动保留。需要透明背景时下载透明 PNG。JPG 会合成白底，单页 A4 PDF 保留已确认的轮廓。点批量下载按钮旁的铅笔可单独改 ZIP 名称。</p>
+    <h3>图片压缩与拼版</h3><p>压缩按 1 KB = 1,000 字节计算。身份证请先放人像面，再放国徽面，添加两面后点击「开始生成拼版」。</p>
     <h3>整理与打包</h3><p>从素材提取页把图片送去扫描、压缩或拼版。在各工具中点击「加入打包」，进入 ZIP 打包页面即可统一改名下载。</p>
     <h3>照片只在本机处理</h3><p>原件不会更改，临时文件处理后即清理。清空、刷新或关闭页面会丢失未下载结果。下次运行 PaperDock 启动器即可重新打开。</p>
   </dialog>

@@ -2,7 +2,14 @@ import {zip} from './archive.js';
 
 const $ = id => document.getElementById(id);
 const bytes = n => `${(n / 1000).toFixed(3).replace(/\.?0+$/, '')} KB（${n.toLocaleString('zh-CN')} 字节）`;
-const stem = name => name.replace(/\.[^.]+$/, '');
+export const stem = name => name.replace(/\.(?:jpe?g|png|pdf|json|zip|webp|bmp|gif|tiff?|docx?|xlsx?|txt)$/i, '');
+export function cleanStem(value, fallback, maxLength = 65) {
+  const name = stem(value.trim()).replace(/[\\/:*?"<>|\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, '_')
+    .replace(/^[. ]+/, '').slice(0, maxLength).replace(/[. \uD800-\uDBFF]+$/, '');
+  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name)) return ('_' + name).slice(0, maxLength);
+  return name || fallback;
+}
+const extension = name => { const match = String(name).match(/\.[^.]+$/); return match ? match[0] : ''; };
 const asFile = (blob, name) => new File([blob], name, {type:blob.type});
 const el = (tag, content, cls) => {
   const node = document.createElement(tag);
@@ -25,6 +32,24 @@ function row(container, title, description) {
   container.append(wrap);
   return {wrap, info, detail, actions};
 }
+
+function editableTitle(info, item, suffix, rename) {
+  const title = info.firstChild;
+  const line = el('div', null, 'result-title');
+  const edit = button('', () => rename({title:'重命名文件', value:item.outputName, suffix,
+    onSave:value => { item.outputName = value; update(); }}), 'icon rename');
+  edit.innerHTML = '<svg aria-hidden="true"><use href="#pencil"/></svg>';
+  edit.title = '重命名';
+  function update() {
+    title.textContent = item.outputName + suffix;
+    title.title = title.textContent === item.file.name ? item.file.name : `${title.textContent}（原文件：${item.file.name}）`;
+    edit.setAttribute('aria-label', `重命名 ${title.textContent}`);
+  }
+  title.replaceWith(line);
+  line.append(title, edit);
+  update();
+}
+
 async function request(tool, files, options = {}) {
   const meta = new Blob([JSON.stringify({...options, files:files.map(({name,size})=>({name,size}))})]);
   const body = new Blob([meta, ...files], {type:'application/octet-stream'});
@@ -35,7 +60,7 @@ async function request(tool, files, options = {}) {
   return {report:JSON.parse(data.get('report')), data};
 }
 
-export function setup({notify, download, scanFiles, selection, scans}) {
+export function setup({notify, download, rename, archiveName, scanFiles, selection, scans}) {
   let current = 'scan';
   const tabs = [...document.querySelectorAll('[data-tool]')];
   const panels = [...document.querySelectorAll('[data-panel]')];
@@ -87,28 +112,31 @@ export function setup({notify, download, scanFiles, selection, scans}) {
     });
     const input = $(box.dataset.select);
     input.onchange = () => {
-      if (input.files.length) ingest([...input.files], box);
+      if (input.files.length) ingest([...input.files], box, box.closest('[data-panel]').dataset.panel);
       input.value = '';
     };
   });
-  const batchDownload = async (list, name) => {
+  const compressZip = archiveName('compressZip', '图片压缩');
+  const extractZip = archiveName('extractZip', '提取素材');
+  async function batchDownload(list, filename) {
     try {
-      const items = list.map((file,i)=>({name:`${String(i+1).padStart(2,'0')}-${file.name}`,content:file}));
-      download(await zip(items), name+'.zip');
+      const items = list.map(({file, name}, i) => ({
+        name:`${String(i+1).padStart(2,'0')}-${name}`, content:file,
+      }));
+      download(await zip(items), filename);
     } catch (error) { notify(error.message); }
-  };
+  }
 
-  // A package is a snapshot of explicitly selected outputs, independent of each tool's queue.
-  function packEntry(entry) {
-    if (entry instanceof Blob) {
-      return {file:entry, preview:/^image\/(jpeg|png|webp|bmp|gif|tiff)$/i.test(entry.type) ? entry : null};
-    }
-    return {file:entry.file, preview:entry.preview || (entry.file && /^image\/(jpeg|png|webp|bmp|gif|tiff)$/i.test(entry.file.type) ? entry.file : null)};
+  // 名称与文件内容分开。重复添加同一份结果只记一次，换档或重新生成的结果独立保存。
+  function packEntry(raw) {
+    const {file, name = file.name, preview} = raw instanceof Blob ? {file:raw} : raw;
+    const image = /\.(jpe?g|png|webp|bmp|gif|tiff?)$/i.test(name);
+    return {file, name, preview:preview || (image ? file : null)};
   }
   function previewPack(item) {
     if (!item.preview) return;
     $('packPreviewImage').src = item.previewUrl;
-    $('packPreviewTitle').textContent = item.file.name;
+    $('packPreviewTitle').textContent = item.label + extension(item.name);
     $('packViewer').showModal();
   }
   function releasePack(item) {
@@ -122,7 +150,7 @@ export function setup({notify, download, scanFiles, selection, scans}) {
     for (const raw of list) {
       const entry = packEntry(raw);
       if (!entry.file || packaged.some(p=>p.file === entry.file)) continue;
-      entry.label = stem(entry.file.name);
+      entry.label = cleanStem(entry.name, '文件');
       entry.previewUrl = entry.preview ? URL.createObjectURL(entry.preview) : null;
       packaged.push(entry);
     }
@@ -138,29 +166,29 @@ export function setup({notify, download, scanFiles, selection, scans}) {
     $('badge').textContent = packaged.length;
     $('packCount').textContent = packaged.length ? `${packaged.length} 个文件` : '';
     for (const item of packaged) {
-      const {file} = item;
+      const {file, name} = item;
       const {info,actions,wrap} = row($('packed'), '', bytes(file.size));
       if (item.preview) {
         const thumb = el('img');
         thumb.src = item.previewUrl;
-        thumb.alt = `预览 ${file.name}`;
+        thumb.alt = `预览 ${name}`;
         thumb.title = '点击查看大图';
         thumb.tabIndex = 0;
         thumb.onclick = () => previewPack(item);
         thumb.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); previewPack(item); } };
         wrap.prepend(thumb);
       } else {
-        const type = el('div', (file.name.split('.').pop() || '文件').toUpperCase(), 'fileType');
+        const type = el('div', (name.split('.').pop() || '文件').toUpperCase(), 'fileType');
         type.title = '该文件暂不支持图片预览';
         wrap.prepend(type);
       }
       const input = el('input');
       input.value = item.label;
       input.maxLength = 65;
-      input.setAttribute('aria-label', `重命名 ${file.name}`);
+      input.setAttribute('aria-label', `重命名 ${name}`);
       input.oninput = () => {item.label = input.value;};
       const editor = el('label', null, 'number');
-      editor.append(input, file.name.slice(stem(file.name).length));
+      editor.append(input, extension(name));
       info.firstChild.replaceWith(editor);
       if (item.preview) actions.append(button('预览', ()=>previewPack(item)));
       actions.append(button('移除', ()=>{releasePack(item);packaged.splice(packaged.indexOf(item),1);renderPack();},'quiet'));
@@ -169,7 +197,10 @@ export function setup({notify, download, scanFiles, selection, scans}) {
   $('emptyPack').onclick = () => {packaged.splice(0).forEach(releasePack);renderPack();};
   $('makeZip').onclick = async () => {
     if (packaged.some(p=>!p.label.trim())) return notify('文件名不能为空。');
-    const list = packaged.map(({file,label})=>asFile(file,label.trim()+file.name.slice(stem(file.name).length)));
+    const list = packaged.map(({file, name, label}) => {
+      const ext = extension(name), value = label.trim();
+      return asFile(file, (value.toLowerCase().endsWith(ext.toLowerCase()) ? value.slice(0,-ext.length) : value) + ext);
+    });
     $('makeZip').disabled = true;
     try {
       const {report,data} = await request('pack', list, {name:$('pkgName').value});
@@ -179,20 +210,23 @@ export function setup({notify, download, scanFiles, selection, scans}) {
     finally { $('makeZip').disabled = !packaged.length; }
   };
   renderPack();
-  function scanned(item, ext) {
-    if (!item[ext+'File']) item[ext+'File'] = asFile(item[ext], stem(item.name)+'.'+ext);
-    return item[ext+'File'];
-  }
-  $('sendPack').onclick = () => { const item = selection(); addPack([{file:scanned(item,'pdf'), preview:item.jpg}]); };
-  $('sendBatch').onclick = () => addPack(scans().filter(i=>i.state==='done').map(item=>({file:scanned(item,'pdf'), preview:item.jpg})));
-  $('sendCompress').onclick = () => {addImages([scanned(selection(),'jpg')]);location.hash='compress';};
+  const scanEntry = item => ({file:item.pdf, name:item.outputName+'.pdf', preview:item.jpg});
+  $('sendPack').onclick = () => addPack([scanEntry(selection())]);
+  $('sendBatch').onclick = () => addPack(scans().filter(i=>i.state==='done').map(scanEntry));
+  $('sendCompress').onclick = () => {
+    const item = selection();
+    addImages([asFile(item.jpg, item.outputName+'.jpg')]);
+    location.hash = 'compress';
+  };
 
+  const imageEntry = item => ({file:item.out, name:item.outputName+'.jpg'});
   function refreshImages() {
     const count = files.filter(f=>f.out).length;
     const busy = files.some(f=>f.pending);
     $('compressEmpty').hidden = !!files.length;
+    $('emptyImages').parentElement.hidden = !files.length;
     $('recompress').disabled = busy || !files.length;
-    $('compressZip').disabled = $('packImages').disabled = busy || !count;
+    $('renameCompressZip').disabled = $('compressZip').disabled = $('packImages').disabled = busy || !count;
     $('emptyImages').disabled = !files.length;
     $('compressCount').textContent = files.length ? `已完成 ${count} / ${files.length}` : '';
   }
@@ -200,11 +234,14 @@ export function setup({notify, download, scanFiles, selection, scans}) {
     if (!$('limit').reportValidity()) return;
     for (const file of list) {
       const {detail,actions,wrap,info} = row($('compressed'), file.name, '等待压缩');
+      const item = {file, detail, actions, limit:Number($('limit').value), outputName:cleanStem(file.name,'图片'), pending:true};
+      editableTitle(info, item, '.jpg', rename);
       const img = el('img');
       img.src = URL.createObjectURL(file);
       img.alt = '';
       wrap.prepend(img);
-      files.push({file, img, info, detail, actions, limit:Number($('limit').value), pending:true});
+      item.img = img;
+      files.push(item);
     }
     refreshImages();
     runImages();
@@ -214,18 +251,19 @@ export function setup({notify, download, scanFiles, selection, scans}) {
     if (compressing) return;
     compressing = true;
     try {
-      let item;
-      while ((item=files.find(i=>i.pending))) {
+      while (true) {
+        const item = files.find(i => i.pending);
+        if (!item) break;
         const {file, limit, detail, actions} = item;
         detail.textContent = '正在压缩…';
         actions.replaceChildren();
         try {
           const {report:r, data} = await request('compress',[file], {limit});
-          const out = asFile(data.get('jpg'),stem(file.name)+'.jpg');
-          item.out = out;
-          detail.textContent = `${bytes(file.size)} → ${bytes(out.size)}`;
+          item.out = data.get('jpg');
+          detail.textContent = `${bytes(file.size)} → ${bytes(item.out.size)}`;
           actions.append(el('small', r.passthrough ? '原样保留' : r.output_size.join(' × ')+' px'),
-            button('下载 JPG', ()=>download(out,out.name)),button('加入打包',()=>addPack([out])));
+            button('下载 JPG', () => download(item.out, imageEntry(item).name)),
+            button('加入打包', () => addPack([imageEntry(item)])));
         } catch(error) {detail.textContent=error.message;}
         item.pending = false;
         refreshImages();
@@ -242,63 +280,106 @@ export function setup({notify, download, scanFiles, selection, scans}) {
   };
   $('emptyImages').onclick = () => {
     files.splice(0).forEach(item=>URL.revokeObjectURL(item.img.src));
+    compressZip.reset();
     $('compressed').replaceChildren();refreshImages();
   };
   $('tryCompress').onclick = async () => {
     try {const r=await fetch('/certificate.jpg');if(!r.ok) throw Error();addImages([asFile(await r.blob(),'结业证书样张.jpg')]);}
     catch {notify('样张加载失败，请重新打开本机工作台。');}
   };
-  const outputs = () => files.map(f=>f.out).filter(Boolean);
-  $('compressZip').onclick = ()=> batchDownload(outputs(), '图片压缩');
+  const outputs = () => files.filter(f=>f.out).map(imageEntry);
+  $('compressZip').onclick = () => batchDownload(outputs(), compressZip.filename);
   $('packImages').onclick = ()=> addPack(outputs());
   refreshImages();
 
-  let mergeJob, merged;
-  async function updateCards() {
-    const job = mergeJob = {};
+  let mergeJob, merged, cardEnhancementLevel = 2;
+  function clearMerged() {
+    if ($('merged').src) URL.revokeObjectURL($('merged').src);
+    $('merged').removeAttribute('src');
+    $('merged').hidden = true;
     merged = null;
-    $('mergeNotes').hidden = true;
-    for (const [index,img] of [...document.querySelectorAll('.slot img, #merged')].entries()) {
-      if (img.src) URL.revokeObjectURL(img.src);
-      img.removeAttribute('src');img.hidden=true;
-      if (card[index]) {img.src=URL.createObjectURL(card[index]);img.hidden=false;}
-    }
     $('cardJpg').disabled = $('cardPdf').disabled = $('cardZip').disabled = true;
-    $('swap').disabled = $('resetCard').disabled = !card.some(Boolean);
-    if (!card.every(Boolean)) {
-      $('mergeStatus').textContent = card.some(Boolean) ? '请添加另一面，随后自动拼版。' : '可一次拖入两张照片，第一张放在上方。';
-      return;
+  }
+  function updateCards(message) {
+    mergeJob = {};
+    $('cardEnhancementLevel').disabled = !$('doScan').checked;
+    clearMerged();
+    $('mergeNotes').hidden = true;
+    for (const [index,img] of [...document.querySelectorAll('.slot img')].entries()) {
+      if (img.src) URL.revokeObjectURL(img.src);
+      img.removeAttribute('src');
+      img.hidden = true;
+      if (card[index]) {img.src = URL.createObjectURL(card[index]); img.hidden = false;}
     }
+    $('swap').disabled = $('resetCard').disabled = !card.some(Boolean);
+    $('generateCard').disabled = !card.every(Boolean);
+    if (message) {
+      $('mergeStatus').textContent = message;
+    } else if (!card.some(Boolean)) {
+      $('mergeStatus').textContent = '可一次拖入两张照片，第一张放在上方。';
+    } else if (!card.every(Boolean)) {
+      $('mergeStatus').textContent = '已添加一面，请添加另一面。';
+    } else {
+      $('mergeStatus').textContent = '两面已就绪，请点击「开始生成拼版」。';
+    }
+  }
+  async function generateCards() {
+    if (!card.every(Boolean)) return;
+    const job = mergeJob = {};
+    clearMerged();
     const scan = $('doScan').checked;
+    $('generateCard').disabled = true;
     $('mergeStatus').textContent = scan ? '正在扫描正反面并生成 PDF…' : '正在生成 PDF…';
+    $('mergeNotes').hidden = true;
     try {
-      const {report:r,data} = await request('merge',card,{scan});
-      if (job!==mergeJob) return;
-      merged = {pdf:asFile(data.get('pdf'),'身份证.pdf'), jpg:asFile(data.get('jpg'),'身份证.jpg')};
-      $('merged').src=URL.createObjectURL(merged.jpg);
-      $('merged').hidden=false;
+      const {report:r,data} = await request('merge', card, {scan, enhancement_level:cardEnhancementLevel});
+      if (job !== mergeJob) return;
+      merged = {pdf:data.get('pdf'), jpg:data.get('jpg')};
+      $('merged').src = URL.createObjectURL(merged.jpg);
+      $('merged').hidden = false;
       const retained = r.full_frame_sides.map(side=>side === 'front' ? '正面' : '反面').join('、');
       const result = retained ? `已拼版，${retained}未确认外缘，保留全图` : scan ? '已扫描两面并拼版' : '已拼版，未扫描';
       $('mergeStatus').textContent = `${result} · ${bytes(merged.pdf.size)}`;
       $('mergeNotes').textContent = r.warnings.join('\n');
       $('mergeNotes').hidden = !r.warnings.length;
       $('cardJpg').disabled = $('cardPdf').disabled = $('cardZip').disabled = false;
-    } catch(error){if(job===mergeJob) $('mergeStatus').textContent=error.message;}
+    } catch(error) {
+      if (job === mergeJob) $('mergeStatus').textContent = error.message;
+    } finally {
+      if (job === mergeJob) $('generateCard').disabled = false;
+    }
   }
-  $('swap').onclick = () => {card.reverse();updateCards();};
-  $('resetCard').onclick = () => {card.fill(null);updateCards();};
-  $('doScan').onchange = updateCards;
-  $('cardJpg').onclick = () => download(merged.jpg,merged.jpg.name);
-  $('cardPdf').onclick = () => download(merged.pdf,merged.pdf.name);
-  $('cardZip').onclick = () => addPack([{file:merged.pdf, preview:merged.jpg}]);
+  $('swap').onclick = () => {card.reverse(); updateCards('正反面已交换，请重新生成拼版。');};
+  $('resetCard').onclick = () => {card.fill(null); setCardName('身份证拼版'); updateCards();};
+  $('doScan').onchange = () => updateCards('处理模式已改变，请重新生成拼版。');
+  $('cardEnhancementLevel').oninput = () => {
+    cardEnhancementLevel = Number($('cardEnhancementLevel').value);
+    $('cardEnhancementValue').textContent = ['关闭增强','轻度增强','标准增强','较强增强','强力增强'][cardEnhancementLevel];
+  };
+  $('cardEnhancementLevel').onchange = () => updateCards('身份证增强档位已改变，请重新生成拼版。');
+  $('generateCard').onclick = generateCards;
+  function setCardName(name) {
+    $('cardName').title = $('cardName').textContent = name;
+  }
+  $('renameCard').onclick = () => rename({title:'重命名身份证拼版', value:$('cardName').textContent,
+    hint:'JPG 和 PDF 共用此名称，原图不变。', onSave:setCardName});
+  $('cardJpg').onclick = () => download(merged.jpg, $('cardName').textContent+'.jpg');
+  $('cardPdf').onclick = () => download(merged.pdf, $('cardName').textContent+'.pdf');
+  $('cardZip').onclick = () => addPack([{file:merged.pdf, name:$('cardName').textContent+'.pdf', preview:merged.jpg}]);
   updateCards();
 
   let extracting = 0;
   function refreshDocs() {
     $('extractEmpty').hidden = !!$('extracted').children.length;
     $('extractCount').textContent = extracted.length ? `${extracted.length} 个文件` : '';
-    $('extractZip').disabled = extracting>0 || !extracted.length;
+    $('emptyDocs').parentElement.hidden = !$('extracted').children.length;
+    $('renameExtractZip').disabled = $('extractZip').disabled = extracting>0 || !extracted.length;
     $('emptyDocs').disabled = extracting>0 || !$('extracted').children.length;
+  }
+  const extractedEntry = item => ({file:item.file, name:item.outputName+extension(item.file.name)});
+  function extractedFile(item) {
+    const {file, name} = extractedEntry(item);
+    return name === file.name ? file : asFile(file, name);
   }
   async function addDocs(list) {
     extracting++;
@@ -311,28 +392,32 @@ export function setup({notify, download, scanFiles, selection, scans}) {
       if (!report.warnings.length) status.remove();
       for (const item of report.files) {
         const file = asFile(data.get(item.key),item.name);
-        extracted.push(file);
-        const {actions,wrap} = row($('extracted'),item.name,`${item.kind} · ${bytes(file.size)}`);
+        const result = {file, outputName:cleanStem(item.name,'文件')};
+        extracted.push(result);
+        const {actions,wrap,info} = row($('extracted'),item.name,`${item.kind} · ${bytes(file.size)}`);
+        editableTitle(info, result, extension(file.name), rename);
         if (byType.compress.test(file.name)) {
           const img = el('img');img.alt='';img.src=URL.createObjectURL(file);wrap.prepend(img);
-          actions.append(button('压缩',()=>{addImages([file]);location.hash='compress';}));
+          actions.append(button('压缩',()=>{addImages([extractedFile(result)]);location.hash='compress';}));
         }
         if (byType.scan.test(file.name)) {
-          actions.append(button('扫描',()=>{scanFiles([file]);location.hash='scan';}));
+          actions.append(button('扫描',()=>{scanFiles([extractedFile(result)]);location.hash='scan';}));
           for (const [i,label] of ['设为正面','设为反面'].entries()) {
-            actions.append(button(label,()=>{card[i]=file;updateCards();if(card.every(Boolean)) location.hash='merge';else notify(`已${label}，请添加另一面`);}));
+            actions.append(button(label,()=>{card[i]=extractedFile(result);updateCards();if(card.every(Boolean)) location.hash='merge';else notify(`已${label}，请添加另一面`);}));
           }
         }
-        actions.append(button('下载',()=>download(file,file.name)),button('加入打包',()=>addPack([file])));
+        actions.append(button('下载', () => download(file, extractedEntry(result).name)),
+          button('加入打包', () => addPack([extractedEntry(result)])));
       }
     } catch(error) {status.textContent=error.message;}
     finally {extracting--;refreshDocs();}
   }
   $('emptyDocs').onclick = ()=>{
     $('extracted').querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));
+    extractZip.reset();
     $('extracted').replaceChildren();extracted.length=0;refreshDocs();
   };
-  $('extractZip').onclick = ()=>batchDownload(extracted,'提取素材');
+  $('extractZip').onclick = () => batchDownload(extracted.map(extractedEntry), extractZip.filename);
   refreshDocs();
   return ingest;
 }

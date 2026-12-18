@@ -162,6 +162,32 @@ class CornerTest(unittest.TestCase):
         without_face = enhance.enhance(image, [])
         np.testing.assert_array_equal(with_face, without_face)
 
+    def test_enhancement_levels_only_change_pixels_after_geometry(self):
+        image = make_card()
+        disabled = enhance.enhance(image, [], level=0)
+        np.testing.assert_array_equal(disabled, image)
+        light = enhance.enhance(image, [], level=1)
+        standard = enhance.enhance(image, [], level=2)
+        strong = enhance.enhance(image, [], level=4)
+        self.assertFalse(np.array_equal(light, image))
+        self.assertFalse(np.array_equal(standard, image))
+        self.assertFalse(np.array_equal(strong, image))
+        self.assertLess(np.mean(np.abs(light.astype('int16') - image.astype('int16'))),
+                        np.mean(np.abs(standard.astype('int16') - image.astype('int16'))))
+        self.assertLess(np.mean(np.abs(standard.astype('int16') - image.astype('int16'))),
+                        np.mean(np.abs(strong.astype('int16') - image.astype('int16'))))
+
+    def test_scan_report_records_enhancement_level(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'input.jpg'
+            Image.fromarray(make_card()[:, :, ::-1]).save(source)
+            for level in (0, 2, 4):
+                report = scan.scan_one(source, root/f'{level}.jpg', root/f'{level}.pdf',
+                                       root/f'{level}.json', enhancement_level=level)
+                self.assertEqual(report['enhancement_level'], level)
+                self.assertEqual(report['enhancement_name'], enhance.ENHANCEMENT_NAMES[level])
+
 
 if __name__ == '__main__':
     unittest.main()

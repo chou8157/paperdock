@@ -1,4 +1,4 @@
-import {setup} from './tools.js';
+import {setup, stem, cleanStem} from './tools.js';
 import {zip} from './archive.js';
 
 const $ = id => document.getElementById(id);
@@ -8,8 +8,10 @@ const pressed = (id, value) => $(id).setAttribute('aria-pressed', String(value))
 const states = {running: '正在扫描', queued: '等待扫描', done: '扫描完成', error: '未能扫描'};
 const dimensions = size => size ? size.join(' × ') + ' px' : '';
 const percent = number => Math.round(number * 1000) / 10 + '%';
+const enhancementNames = ['关闭增强', '轻度增强', '标准增强', '较强增强', '强力增强'];
+const defaultEnhancementLevel = 2;
 if (!navigator.platform.startsWith('Mac')) document.querySelector('kbd').textContent = 'Ctrl V';
-const demo = {name: '结业证书.jpg', original: '/certificate.jpg', result: '/sample.jpg', jpg: '/sample.jpg', pdf: '/sample.pdf', state: 'done'};
+const demo = {name: '结业证书.jpg', outputName: '结业证书-扫描', original: '/certificate.jpg', result: '/sample.jpg', jpg: '/sample.jpg', pdf: '/sample.pdf', state: 'done'};
 let selected = demo;
 let items = [];
 let working = false, packing = false, compare = false;
@@ -54,11 +56,14 @@ for (const button of $('mats').children) {
 
 function render() {
   const {name, original, result, state, report, error} = selected;
+  const currentLevel = selected.activeLevel ?? report?.enhancement_level ?? defaultEnhancementLevel;
   const done = state === 'done', ready = done && !!report;
-  text('filename', name);
-  $('filename').title = name;
+  text('filename', selected.outputName);
+  $('filename').title = `${selected.outputName}（原图：${name}）`;
   show('sampleTag', selected === demo);
   show('tryCard', selected === demo);
+  show('scanSetting', selected !== demo);
+  $('enhancementLevel').disabled = $('applyEnhancement').disabled = state === 'running';
   show('sendPack', selected !== demo && done);
   show('sendCompress', selected !== demo && done);
   $('sendPack').title = '将这份 PDF 加入打包清单';
@@ -88,29 +93,38 @@ function render() {
   show('scoreLine', ready);
   show('reportButton', ready);
   text('score', ready ? percent(report.confidence) : '');
+  $('enhancementLevel').value = currentLevel;
+  $('enhancementValue').textContent = report?.enhancement_name || enhancementNames[currentLevel];
+  if (selected !== demo) {
+    const cached = selected.variants.has(currentLevel);
+    $('applyEnhancement').textContent = cached ? '重新生成当前档位' : '生成当前档位';
+    $('applyEnhancement').title = cached ? '忽略当前缓存，重新处理这张图片' : '生成当前图片的当前增强档位';
+  }
   show('warning', !!report?.warnings.length);
   text('warningText', report?.warnings[0] || '');
   $('saveImage').disabled = $('savePdf').disabled = !done;
+  $('renameScan').disabled = !done;
   renderQueue();
 }
 
 function renderQueue() {
   show('queue', items.length > 0);
   show('list', items.length > 1);
-  show('zipAll', items.length > 1);
+  $('zipAll').parentElement.hidden = items.length < 2;
   const completed = items.filter(item => item.state === 'done').length;
   const failed = items.filter(item => item.state === 'error').length;
   const pending = items.length - completed - failed;
   text('count', `共 ${items.length} 张`);
   text('progress', `完成 ${completed} 张${failed ? `，失败 ${failed} 张` : ''}${pending ? `，剩余 ${pending} 张` : ''}`);
-  $('zipAll').disabled = packing || !completed || pending > 0;
+  $('renameScanZip').disabled = $('zipAll').disabled = packing || !completed || pending > 0;
   show('sendBatch', items.length > 1);
   $('sendBatch').disabled = !completed || pending > 0;
   $('clear').disabled = packing;
   for (const item of items) {
     item.tab.setAttribute('aria-pressed', String(selected === item));
     item.tab.dataset.state = item.state;
-    item.tab.title = `${item.name} · ${states[item.state]}`;
+    item.tab.querySelector('span').textContent = item.outputName;
+    item.tab.title = `${item.outputName}（原图：${item.name}） · ${states[item.state]}`;
   }
 }
 function choose(item) {
@@ -121,48 +135,84 @@ function choose(item) {
 function makeItem(file) {
   const original = URL.createObjectURL(file);
   const tab = document.createElement('button');
-  const item = {file, name: file.name, original, state: 'queued', tab};
+  const outputName = cleanStem(file.name, '扫描件', 62).replace(/-扫描$/, '') + '-扫描';
+  const item = {file, name: file.name, outputName, original, activeLevel: defaultEnhancementLevel, variants: new Map(), state: 'queued', tab};
   const img = new Image();
   img.alt = '';
   img.loading = 'lazy';
   img.src = original;
-  const name = document.createElement('span');
-  name.textContent = item.name;
-  tab.append(img, name, document.createElement('i'));
+  tab.append(img, document.createElement('span'), document.createElement('i'));
   tab.onclick = () => choose(item);
   $('list').append(tab);
   return item;
 }
 
-async function scan(item) {
+function releaseVariant(variant) {
+  if (variant?.result) URL.revokeObjectURL(variant.result);
+}
+function activateVariant(item, level) {
+  const variant = item.variants.get(level);
+  if (!variant) return false;
+  item.activeLevel = level;
+  item.report = variant.report;
+  item.jpg = variant.jpg;
+  item.pdf = variant.pdf;
+  item.png = variant.png;
+  item.result = variant.result;
+  item.error = '';
+  item.state = 'done';
+  return true;
+}
+function clearActiveVariant(item) {
+  delete item.report;
+  delete item.jpg;
+  delete item.pdf;
+  delete item.png;
+  delete item.result;
+}
+async function generateVariant(item, level = item.activeLevel ?? defaultEnhancementLevel, force = false) {
+  if (item === demo) return;
+  item.activeLevel = level;
+  const cached = item.variants.get(level);
+  if (cached && !force) {
+    activateVariant(item, level);
+    if (selected === item) render(); else renderQueue();
+    return;
+  }
+  item.controller?.abort();
   item.state = 'running';
   item.error = '';
   item.controller = new AbortController();
   if (selected === item) render(); else renderQueue();
+  const controller = item.controller;
   try {
     const response = await fetch('/scan', {
-      method: 'POST', headers: {'X-Local-Scan': '1', 'Content-Type': 'application/octet-stream'},
-      body: item.file, signal: item.controller.signal,
+      method: 'POST', headers: {'X-Local-Scan': '1', 'Content-Type': 'application/octet-stream', 'X-Enhancement-Level': String(level)},
+      body: item.file, signal: controller.signal,
     });
     if (!response.ok) throw new Error((await response.text()) || '本机扫描服务没有响应，请重新打开扫描预览。');
     const data = await response.formData();
-    if (item.controller.signal.aborted) return;
-    item.report = JSON.parse(data.get('report'));
-    if (item.report.engine !== 'portable') throw new Error('引擎不匹配，请重新运行PaperDock 启动器。');
-    item.jpg = data.get('jpg');
-    item.pdf = data.get('pdf');
-    item.png = data.get('png');
-    if (!item.jpg || !item.pdf || Boolean(item.png) !== Boolean(item.report.checks.transparent_corners)) {
+    if (controller.signal.aborted) return;
+    const report = JSON.parse(data.get('report'));
+    if (report.engine !== 'portable') throw new Error('引擎不匹配，请重新运行PaperDock 启动器。');
+    const jpg = data.get('jpg'), pdf = data.get('pdf'), png = data.get('png');
+    if (!jpg || !pdf || Boolean(png) !== Boolean(report.checks.transparent_corners)) {
       throw new Error('扫描结果传输不完整，请重新扫描。');
     }
-    item.result = URL.createObjectURL(item.png || item.jpg);
-    item.state = 'done';
+    const variant = {report, jpg, pdf, png, result:URL.createObjectURL(png || jpg)};
+    releaseVariant(item.variants.get(level));
+    item.variants.set(level, variant);
+    if (item.activeLevel === level) activateVariant(item, level);
+    else if (!activateVariant(item, item.activeLevel)) {
+      item.state = 'queued';
+      clearActiveVariant(item);
+    }
   } catch (err) {
-    if (item.controller.signal.aborted) return;
+    if (controller.signal.aborted) return;
     item.state = 'error';
     item.error = err instanceof TypeError ? '无法连接本机服务，请重新打开PaperDock 启动器。' : err.message;
   } finally {
-    delete item.controller;
+    if (item.controller === controller) delete item.controller;
   }
   if (selected === item) render(); else renderQueue();
 }
@@ -171,7 +221,7 @@ async function runQueue() {
   working = true;
   try {
     let next;
-    while ((next = items.find(item => item.state === 'queued'))) await scan(next);
+    while ((next = items.find(item => item.state === 'queued'))) await generateVariant(next);
   } finally {
     working = false;
     renderQueue();
@@ -186,7 +236,32 @@ function addFiles(files) {
   choose(added[0]);
   runQueue();
 }
-$('retry').onclick = () => { selected.state = 'queued'; selected.error = ''; render(); runQueue(); };
+function selectEnhancement(level) {
+  if (selected === demo) return;
+  selected.activeLevel = level;
+  selected.error = '';
+  if (selected.variants.has(level)) {
+    selected.controller?.abort();
+    activateVariant(selected, level);
+    render();
+    return;
+  }
+  clearActiveVariant(selected);
+  selected.state = 'queued';
+  render();
+  generateVariant(selected, level);
+}
+$('enhancementLevel').oninput = () => {
+  const level = Number($('enhancementLevel').value);
+  $('enhancementValue').textContent = enhancementNames[level];
+};
+$('enhancementLevel').onchange = () => selectEnhancement(Number($('enhancementLevel').value));
+$('applyEnhancement').onclick = () => {
+  if (selected !== demo) generateVariant(selected, selected.activeLevel, true);
+};
+$('retry').onclick = () => {
+  if (selected !== demo) generateVariant(selected, selected.activeLevel, true);
+};
 $('pick').onclick = () => $('files').click();
 $('tryCard').onclick = async () => {
   $('tryCard').disabled = true;
@@ -249,9 +324,10 @@ $('clearYes').onclick = () => {
   for (const item of items) {
     item.controller?.abort();
     URL.revokeObjectURL(item.original);
-    if (item.result) URL.revokeObjectURL(item.result);
+    for (const variant of item.variants?.values() || []) releaseVariant(variant);
   }
   items = [];
+  scanZip.reset();
   $('list').replaceChildren();
   $('detail').removeAttribute('src');
   choose(demo);
@@ -266,17 +342,73 @@ function download(source, name) {
   link.remove();
   if (source instanceof Blob) setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-function filename(item) {
-  return item.name.replace(/\.[^.]*$/, '').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').slice(0, 66) + '-扫描';
+
+const renameDialog = $('renameDialog'), renameInput = $('renameInput');
+function openRename({title, value, suffix = '', hint, onSave}) {
+  text('renameTitle', title);
+  text('renameLabel', suffix === '.zip' ? '压缩包名称' : '文件名');
+  text('renameSuffix', suffix);
+  text('renameHint', hint || '扩展名自动保留，原文件不受影响。');
+  renameInput.value = value;
+  function error(message) {
+    text('renameError', message);
+    show('renameError', !!message);
+    renameInput.setAttribute('aria-invalid', String(!!message));
+  }
+  error('');
+  renameInput.oninput = () => error('');
+  $('renameYes').onclick = () => {
+    const raw = renameInput.value.trim();
+    const name = cleanStem(raw, '');
+    if (!name) return error('请填写文件名。');
+    if (name !== stem(raw).trim()) return error('请勿使用路径、特殊字符或首尾的点。');
+    onSave(name);
+    renameDialog.close();
+  };
+  renameDialog.showModal();
+  renameInput.select();
 }
+renameDialog.onclose = () => { if (!renameDialog.open) $('renameYes').onclick = null; };
+$('renameNo').onclick = () => renameDialog.close();
+renameInput.onkeydown = event => {
+  if (event.key === 'Enter' && !event.isComposing && event.keyCode !== 229) {
+    event.preventDefault();
+    $('renameYes').click();
+  }
+};
+
+// ZIP 的名称独立于单件。下载始终一步完成，编辑入口与下载按钮同组。
+function archiveName(id, initial) {
+  const button = $(id), edit = button.nextElementSibling;
+  let name;
+  function set(value) {
+    name = value;
+    button.title = `下载 ${name}.zip`;
+    edit.title = `重命名 ${name}.zip`;
+  }
+  set(initial);
+  edit.onclick = () => openRename({title:'重命名压缩包', value:name, suffix:'.zip',
+    hint:'只修改 ZIP 名称，包内文件名不变。', onSave:value => {
+      set(value);
+      notify(`将下载为 ${name}.zip`);
+    }});
+  return {get filename() { return name + '.zip'; }, reset:() => set(initial)};
+}
+const scanZip = archiveName('zipAll', '复印件扫描');
 function reportFile(item, stem) {
   const data = {...item.report, input:item.name, output:stem+'.jpg', png:item.png ? stem+'.png' : null, pdf:stem+'.pdf', report:stem+'.json'};
   return new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
 }
-$('savePng').onclick = () => download(selected.result, filename(selected)+'.png');
-$('saveImage').onclick = () => download(selected.jpg, filename(selected)+'.jpg');
-$('savePdf').onclick = () => download(selected.pdf, filename(selected)+'.pdf');
-$('saveReport').onclick = () => download(reportFile(selected, filename(selected)), filename(selected)+'.json');
+$('renameScan').onclick = () => {
+  const item = selected;
+  const formats = item.png ? 'JPG、PDF、PNG 和 JSON' : 'JPG、PDF 和 JSON';
+  openRename({title:'重命名扫描件', value:item.outputName, hint:`${formats} 共用此名称，原图不变。`,
+    onSave:value => { item.outputName = value; render(); }});
+};
+$('savePng').onclick = () => download(selected.png, selected.outputName+'.png');
+$('saveImage').onclick = () => download(selected.jpg, selected.outputName+'.jpg');
+$('savePdf').onclick = () => download(selected.pdf, selected.outputName+'.pdf');
+$('saveReport').onclick = () => download(reportFile(selected, selected.outputName), selected.outputName+'.json');
 $('zipAll').onclick = async () => {
   packing = true;
   renderQueue();
@@ -287,12 +419,12 @@ $('zipAll').onclick = async () => {
     const files = [];
     items.forEach((item, index) => {
       if (item.state !== 'done') return;
-      const stem = String(index+1).padStart(2,'0') + '-' + filename(item);
+      const stem = String(index+1).padStart(2,'0') + '-' + item.outputName;
       files.push({name:stem+'.jpg',content:item.jpg}, {name:stem+'.pdf',content:item.pdf},
                  {name:stem+'.json',content:reportFile(item,stem)});
       if (item.png) files.push({name:stem+'.png',content:item.png});
     });
-    download(await zip(files), '复印件扫描.zip');
+    download(await zip(files), scanZip.filename);
   } catch (error) { notify(error.message); }
   finally { packing = false; label.textContent = '下载全部格式'; renderQueue(); }
 };
@@ -318,6 +450,7 @@ $('warningInfo').onclick = $('reportButton').onclick = () => {
     '文字方向': !r.checks.orientation_supported ? '证据有限' : (r.orientation_deg ? `顺时针旋转 ${r.orientation_deg}°` : '正向'),
     '剩余倾角估计': r.geometry.residual_deg == null ? '无法判断' : `${r.geometry.residual_deg}°`,
     'PDF 排版': '单页 A4 · ' + (r.output_size[0] > r.output_size[1] ? '横版' : '竖版'),
+    '增强强度': r.enhancement_level == null ? '预置样张' : `${r.enhancement_level} · ${r.enhancement_name || enhancementNames[r.enhancement_level]}`,
   };
   if (r.geometry.aspect_method === 'arc_consensus') metrics['比例校正'] = '已用四角弧线校准';
   $('metrics').replaceChildren();
@@ -394,7 +527,7 @@ surface.onpointerup = event => {
 surface.onpointercancel = () => { drag = null; };
 window.onresize = () => { if ($('viewer').open) transform(); };
 
-const ingest = setup({notify, download, scanFiles:addFiles, selection:()=>selected, scans:()=>items});
+const ingest = setup({notify, download, rename:openRename, archiveName, scanFiles:addFiles, selection:()=>selected, scans:()=>items});
 render();
 fetch('/sample.json').then(response => response.json()).then(report => {
   demo.report = report;

@@ -23,6 +23,8 @@ def parser():
     batch.add_argument('--scan', action='append', default=[], type=Path, help='扫描为 PDF，可重复')
     batch.add_argument('--compress', action='append', default=[], type=Path, help='限额 JPG，可重复')
     batch.add_argument('--max-kb', type=int, default=150)
+    batch.add_argument('--enhance', '--enhancement-level', dest='enhancement_level', type=int, choices=range(5), default=2,
+                       help='扫描增强档位 0–4，默认 2')
     batch.add_argument('--card', action='append', nargs=2, metavar=('FRONT','BACK'), default=[], type=Path, help='正反面扫描拼版，可重复')
     batch.add_argument('--include', action='append', default=[], type=Path, help='原样加入文件，可重复')
     for key, help_text in [('compress','批量压缩为限额 JPG'), ('merge','正反面拼成 A4 PDF'),
@@ -34,6 +36,8 @@ def parser():
             cmd.add_argument('--scan', action=argparse.BooleanOptionalAction, default=True, help='默认先扫描，成品图使用 --no-scan')
             cmd.add_argument('--dpi', type=int, default=300)
             cmd.add_argument('--out-jpg', type=Path)
+            cmd.add_argument('--enhance', '--enhancement-level', dest='enhancement_level', type=int, choices=range(5), default=2,
+                             help='扫描增强档位 0–4，默认 2')
         else:
             cmd.add_argument('inputs', nargs='+', type=Path, help='文件或目录')
         if key == 'compress':
@@ -52,7 +56,7 @@ def execute(args):
         if target.exists():
             raise FileExistsError('同名压缩包已存在，请更换名称或输出目录。')
         info, files = bundle(name, scans=args.scan, photos=args.compress, cards=args.card,
-                             originals=args.include, max_kb=args.max_kb)
+                             originals=args.include, max_kb=args.max_kb, enhancement_level=args.enhancement_level)
         write_new(target, files['zip'])
         return dict(info, output=str(target))
     if args.tool == 'merge':
@@ -60,7 +64,8 @@ def execute(args):
             raise ValueError('请指定 .pdf 和可选的 .jpg 输出路径。')
         if args.out_jpg and args.out_jpg.exists():
             raise FileExistsError('页面图文件已存在。')
-        info, files = merge(args.front.read_bytes(), args.back.read_bytes(), scan=args.scan, dpi=args.dpi)
+        info, files = merge(args.front.read_bytes(), args.back.read_bytes(), scan=args.scan, dpi=args.dpi,
+                            enhancement_level=args.enhancement_level)
         write_new(out, files['pdf'])
         if args.out_jpg:
             write_new(args.out_jpg, files['jpg'])

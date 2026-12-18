@@ -54,7 +54,7 @@ python -m paperdock bundle --name combined -o output/demo --scan paperdock/web/c
 ## 3. scan · 复印件扫描
 
 ```text
-python -m paperdock scan INPUT... [-o OUT] [--report REPORT] [--mode color|bw] [--paper a4|raw]
+python -m paperdock scan INPUT... [-o OUT] [--report REPORT] [--mode color|bw] [--paper a4|raw] [--enhance 0|1|2|3|4]
 ```
 
 | 参数 | 规则 |
@@ -64,11 +64,12 @@ python -m paperdock scan INPUT... [-o OUT] [--report REPORT] [--mode color|bw] [
 | `--report` | 省略时 JSON 与 JPG 同目录同主名。单文件输入指定 `.json` 文件，多文件或目录输入指定报告目录 |
 | `--mode` | 默认 `color` 彩色。`bw` 为增强灰度，会丢失颜色，适合无彩色标记的材料 |
 | `--paper` | 默认 `a4`，横竖自适应，等比居中，最小边距约 10 mm。`raw` 按输出像素和 300 DPI 换算页面，无额外页边距。只影响 PDF 版式 |
+| `--enhance` | 默认 `2`。`0` 关闭增强，`1` 轻度，`2` 标准，`3` 较强，`4` 强力。只改变亮度、颜色和清晰度，不改变边界、透视、方向、圆角和主体结构 |
 
 ```sh
 python -m paperdock scan "毕业证.jpg" -o "output/毕业证.pdf" --report "output/检查.json"
 python -m paperdock scan raw/ -o output/scans --report output/reports
-python -m paperdock scan "表格.png" -o "output/表格.png" --mode bw --paper raw
+python -m paperdock scan "表格.png" -o "output/表格.png" --mode bw --paper raw --enhance 1
 ```
 
 第一条同时产生 `毕业证.jpg`、`毕业证.pdf`、`检查.json`。目录输出用 `原名-通用扫描`，重名追加 `-2` 等。确认透明圆角时自动额外输出 PNG。**显式指定 `.png` 即使没有圆角也会写 PNG**，透明与否看 `checks.transparent_corners`。同组文件名冲突也可能使整次任务在处理前退出。JPG 为白底，PDF 为单页图片，无 OCR 文本层。
@@ -79,6 +80,7 @@ python -m paperdock scan "表格.png" -o "output/表格.png" --mode bw --paper r
 | `source_size`、`output_size`、`quad` | 宽高像素和四个 `[x,y]`。原图坐标已考虑 EXIF 朝向。保留全图时不可当作确认的纸边 |
 | `confidence`、`warnings` | 综合分数 0–1 及警告数组，分数不代表内容完整率 |
 | `orientation_deg`、`orientation_method`、`orientation_confidence` | 额外顺时针转正角度 0、90、180、270，方法和置信度。方向证据不足时可能保留原方向 |
+| `enhancement_level`、`enhancement_name` | 实际使用的增强档位及名称。档位只作用于增强阶段 |
 | `geometry` | `source_clipped` 提示可能出画，`rounded_corners_cleaned` 为处理的圆角数，`residual_deg` 为残余倾角估计 |
 | `checks` | `safe_fallback` 保留全幅，`rectified` 已做透视校正，`orientation_supported` 方向有依据，`long_edge_ge_2200` 长边达标，`skew_lt_0_5` 残余倾角估计小于 0.5°，`dark_edge_detected` 存在边缘暗像素 |
 
@@ -102,10 +104,10 @@ python -m paperdock compress "output/毕业证.jpg" -o "output/毕业证-限额.
 ## 5. merge · 双面拼版
 
 ```text
-python -m paperdock merge FRONT BACK -o OUT.pdf [--scan|--no-scan] [--dpi N] [--out-jpg OUT.jpg]
+python -m paperdock merge FRONT BACK -o OUT.pdf [--scan|--no-scan] [--enhance 0|1|2|3|4] [--dpi N] [--out-jpg OUT.jpg]
 ```
 
-第一张在上，第二张在下。默认 `--scan` 先分别扫描静态 JPG、JPEG 或 PNG。成品图用 `--no-scan`，此时也支持 WebP、BMP。`--dpi` 默认 300，整数 72–600。`--out-jpg` 可另存 `.jpg` 或 `.jpeg` 预览。输出是单页 A4 竖版白底，不保证证件实际物理尺寸。
+第一张在上，第二张在下。默认 `--scan` 先分别扫描静态 JPG、JPEG 或 PNG。`--enhance` 设置两面共同的增强档位，默认 2，只在扫描时生效。成品图用 `--no-scan`，此时也支持 WebP、BMP。`--dpi` 默认 300，整数 72–600。`--out-jpg` 可另存 `.jpg` 或 `.jpeg` 预览。输出是单页 A4 竖版白底，不保证证件实际物理尺寸。
 
 ```sh
 python -m paperdock merge "人像面.jpg" "国徽面.jpg" -o "output/身份证.pdf" --out-jpg "output/身份证.jpg"
@@ -142,7 +144,7 @@ python -m paperdock pack "output/毕业证.pdf" "output/身份证.pdf" --name "�
 python -m paperdock bundle --name "示例+材料" -o output/delivery --scan "毕业证.jpg" --compress "证件照.png" --max-kb 150 --card "人像面.jpg" "国徽面.jpg" --include "报名表.pdf"
 ```
 
-`--name` 和 `-o OUT_DIR` 必填。至少选一项材料，每个选项可重复，传具体文件。按操作分组生成 ZIP，命名规则同 `pack`。
+`--name` 和 `-o OUT_DIR` 必填。至少选一项材料，每个选项可重复，传具体文件。`--enhance` 同时作用于 `--scan` 和 `--card`，默认 2。按操作分组生成 ZIP，命名规则同 `pack`。
 
 | 选项 | 放入包内的内容 |
 | --- | --- |

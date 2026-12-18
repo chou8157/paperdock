@@ -69,7 +69,7 @@ def compress(data, max_kb=150):
     return info, {'jpg': output}
 
 
-def scan_photo(data):
+def scan_photo(data, enhancement_level=2):
     from .scanner.scan import scan_one
     with open_image(data, scan=True) as source:
         suffix = '.jpg' if source.format == 'JPEG' else '.png'
@@ -78,7 +78,7 @@ def scan_photo(data):
         root = Path(directory)
         src = root / ('input' + suffix)
         src.write_bytes(data)
-        info = scan_one(src, root/'scan.jpg', root/'scan.pdf', root/'scan.json')
+        info = scan_one(src, root/'scan.jpg', root/'scan.pdf', root/'scan.json', enhancement_level=enhancement_level)
         files = {'jpg': (root/'scan.jpg').read_bytes(), 'pdf': (root/'scan.pdf').read_bytes()}
         if info['png']:
             files['png'] = (root/'scan.png').read_bytes()
@@ -88,7 +88,7 @@ def scan_photo(data):
         return info, files
 
 
-def merge(front, back, *, scan=True, dpi=300):
+def merge(front, back, *, scan=True, dpi=300, enhancement_level=2):
     """Place each card inside a proportional bounding box, no cropping or stretching."""
     from .scanner.scan import pdf_bytes
     if type(dpi) is not int or not 72 <= dpi <= 600 or type(scan) is not bool:
@@ -98,7 +98,7 @@ def merge(front, back, *, scan=True, dpi=300):
     info = dict(scanned=scan, page_px=page.size, dpi=dpi, scans=[], warnings=[])
     for side, label, data, pos in [('front', '正面', front, .254), ('back', '反面', back, .559)]:
         if scan:
-            report, files = scan_photo(data)
+            report, files = scan_photo(data, enhancement_level)
             info['scans'].append(report)
             info['warnings'].extend(f'{label}：{w}' for w in report['warnings'])
             data = files.get('png', files['jpg'])

@@ -88,6 +88,7 @@ py -3.10 -m venv .venv
 <li>左侧有五项工具，右上角「使用帮助」随时可看。首次看到的“结业证书”是预置演示图，未读取你的文件。</li>
 </ol>
 <p><img src="workbench.png" alt="界面示意。工具在左侧，导入区在上方，对比图下方有置信度和下载按钮" /></p>
+<p><strong>下载与改名</strong>　各工具可直接下载。需要改名时，点文件名旁的铅笔，输入名称后按回车保存，按 Esc 取消。程序自动保留扩展名。批量下载按钮旁的铅笔只改 ZIP 名称，包内文件按顺序带编号。</p>
 <h3>用虚构样张跑通第一份交付</h3>
 <ol>
 <li>在「复印件扫描」点击「试扫圆角卡片」。等队列显示完成后，点「加入打包」。这会添加卡片的扫描 PDF。</li>
@@ -96,7 +97,7 @@ py -3.10 -m venv .venv
 <li><strong>开始处理自己的材料前，点左下「清空工作台」并确认</strong>，避免把样张带进正式材料。如果已有自己的结果，先下载保存。</li>
 </ol>
 <h2>2. 复印件扫描</h2>
-<p><strong>要一张证书的 PDF</strong>　点「选择照片」，或直接拖入 JPG、JPEG、PNG。也可以粘贴图片（Mac 用 <code>⌘ V</code>，Windows 用 <code>Ctrl V</code>）。照片会自动找边、转正、校正透视和增强。完成后点「下载 PDF」。不需要重新截图。</p>
+<p><strong>要一张证书的 PDF</strong>　点「选择照片」，或直接拖入 JPG、JPEG、PNG。也可以粘贴图片（Mac 用 <code>⌘ V</code>，Windows 用 <code>Ctrl V</code>）。照片会自动找边、转正、校正透视和增强。扫描预览下方的「增强强度」默认是「标准增强」，可调到 0–4 档。它只改变亮度、颜色和清晰度，不改变裁切、透视、旋转、圆角或主体结构。已生成的档位会直接切换，未生成的档位只处理当前照片。需要时可点「重新生成当前档位」。完成后点「下载 PDF」。预览顶部的文件名也用于 JPG、可用的透明 PNG 和 JSON 报告。</p>
 <ul>
 <li><strong>核对细节</strong>　「并排对比」可看四角和边框。「滑动对比」可拖动分隔线。点图片放大，切换「原始照片」与「扫描件」，检查编号、页脚、印章和人像。点「置信度」或「查看详情」可看警告、几何与方向信息，并下载 JSON 报告。</li>
 <li><strong>批量</strong>　多选照片或点「选择文件夹」。查看总数、完成数和失败数，点缩略图切换。失败项可点「重新扫描」。两张及以上时，「下载全部格式」把成功项的 JPG、PDF、JSON 和可用的 PNG 放进一个 ZIP。「全部加入打包」只加入成功项的 PDF。失败项不会出现在这两份清单中。</li>
@@ -138,14 +139,14 @@ py -3.10 -m venv .venv
 <ol>
 <li>在「目标大小」填整数 1–50,000 KB。默认 150 KB，即不超过 150,000 字节。若网站要求<strong>严格小于</strong> 150,000 字节，可用 149 KB。</li>
 <li>点「选择图片」「选择文件夹」或拖入静态 JPG、JPEG、PNG、WebP、BMP。可点「用样张试一试」。每张最多 50 MiB、5200 万像素、长边 16,000 像素。</li>
-<li>查看每行实际字节数和尺寸。要更改已导入图片的限额，改数值后点「重新压缩」。点「下载 JPG」「全部下载」或「加入打包」。批量下载只包含成功项。</li>
+<li>查看每行实际字节数和尺寸。要更改已导入图片的限额，改数值后点「重新压缩」。点「下载 JPG」保存当前行的图片。每行可独立改名，重新压缩后保留名称。「全部下载」只包含成功项。</li>
 </ol>
 <p>已达标 JPEG 原样保留，可能包含原有元数据。其他图片会转为 JPG，透明区域变白。限额很小时可能降低分辨率。压缩不会更换证件照底色或保证满足特定宽高要求。</p>
 <h2>4. 身份证拼版</h2>
 <ol>
 <li>点「添加正面 · 人像面」，再点「添加反面 · 国徽面」，分别放入 JPG、JPEG 或 PNG。也可同时拖入两张，按接收顺序排上、下。一次处理一组，程序不判断两面归属。</li>
-<li>第二张加入后自动拼版。实拍照片默认「先扫描两面，再拼版」。两张都已处理好时可取消勾选。顺序有误点「交换正反面」。</li>
-<li>检查预览和每一面的提示。点「下载 PDF」「下载 JPG」或「加入打包」。加入打包的是 PDF。处理下一组前先保存上一组。</li>
+<li>实拍照片默认「先扫描两面，再拼版」，增强档位独立设置。两张都已处理好时可取消勾选。核对顺序后点「开始生成拼版」。交换正反面或修改设置后，再点一次生成。</li>
+<li>检查预览和每一面的提示。点「下载 PDF」「下载 JPG」或「加入打包」。预览顶部的名称同时用于 JPG 和 PDF。加入打包的是 PDF。处理下一组前先保存上一组。</li>
 </ol>
 <p>纸张为 A4 竖版白底，按比例居中，默认 300 DPI。此布局不保证按证件真实物理尺寸打印。单张输入上限同扫描页。</p>
 <h2>5. 素材提取</h2>
@@ -176,7 +177,7 @@ py -3.10 -m venv .venv
 <h2>6. ZIP 打包</h2>
 <ol>
 <li>从其他工具点「加入打包」，或在本页用「添加文件」「选择文件夹」。直接添加的原件不会自动扫描或压缩。支持 JPG、JPEG、PNG、WebP、BMP、GIF、TIF、TIFF、PDF、DOC、DOCX、TXT、XLS、XLSX。ZIP 请先提取，JSON 报告另存。</li>
-<li>核对清单，可改名、移除，图片会显示缩略图。点击缩略图或「预览」可在小窗查看大图，PDF 和办公文档显示文件类型标识。扩展名由程序保留。<strong>清单记录加入时的版本</strong>。改过压缩限额、重新拼版后，在清单中移除旧版，再加入新版。清空某个工具不会自动清空打包清单。</li>
+<li>核对清单，可改名、移除，图片会显示缩略图。点击缩略图或「预览」可在小窗查看大图，扫描和拼版送入的 PDF 也有图片预览，直接导入的 PDF 和办公文档显示文件类型标识。扩展名由程序保留。<strong>清单记录加入时的版本</strong>。同一份结果先单独加入再全部加入，清单只保留一份。改名请直接编辑清单。切换扫描档位、重新压缩或拼版后，若只要新版，请移除旧版再加入新版。清空某个工具不会自动清空打包清单。</li>
 <li>输入名称，例如 <code>示例+材料</code>，点「打包下载」。得到 <code>示例+材料.zip</code>，内部只有一个同名目录。程序会整理日期尾缀、微信图片编号和重名。按页面校验清单核对最终名称、数量和大小。</li>
 </ol>
 <h3>一套报名材料的做法</h3>
@@ -248,7 +249,7 @@ python -m paperdock bundle --name combined -o output/demo --scan paperdock/web/c
 </table>
 <p>任何非零码都要保留诊断，勿把已存在的文件当成本批成功。应用 <code>warnings</code> 与 OpenCV 可能输出的 stderr 日志要分开处理。退出码为零仍可能有质量警告。除 <code>scan</code> 的报告外，命令不会自动把 stdout 另存为 JSON。</p>
 <h2>3. scan · 复印件扫描</h2>
-<pre><code class="language-text">python -m paperdock scan INPUT... [-o OUT] [--report REPORT] [--mode color|bw] [--paper a4|raw]
+<pre><code class="language-text">python -m paperdock scan INPUT... [-o OUT] [--report REPORT] [--mode color|bw] [--paper a4|raw] [--enhance 0|1|2|3|4]
 </code></pre>
 <table>
 <thead>
@@ -277,6 +278,9 @@ python -m paperdock bundle --name combined -o output/demo --scan paperdock/web/c
 <tr>
 <td><code>--paper</code></td>
 <td>默认 <code>a4</code>，横竖自适应，等比居中，最小边距约 10 mm。<code>raw</code> 按输出像素和 300 DPI 换算页面，无额外页边距。只影响 PDF 版式</td>
+</tr><tr>
+<td><code>--enhance</code></td>
+<td>默认 <code>2</code>。<code>0</code> 关闭增强，<code>1</code> 轻度，<code>2</code> 标准，<code>3</code> 较强，<code>4</code> 强力。只改变亮度、颜色和清晰度，不改变边界、透视、方向、圆角和主体结构</td>
 </tr>
 </tbody>
 </table>
@@ -308,6 +312,9 @@ python -m paperdock scan &quot;表格.png&quot; -o &quot;output/表格.png&quot;
 <tr>
 <td><code>orientation_deg</code>、<code>orientation_method</code>、<code>orientation_confidence</code></td>
 <td>额外顺时针转正角度 0、90、180、270，方法和置信度。方向证据不足时可能保留原方向</td>
+</tr><tr>
+<td><code>enhancement_level</code>、<code>enhancement_name</code></td>
+<td>实际使用的增强档位及名称。档位只作用于增强阶段</td>
 </tr>
 <tr>
 <td><code>geometry</code></td>
@@ -329,9 +336,9 @@ python -m paperdock compress &quot;output/毕业证.jpg&quot; -o &quot;output/�
 </code></pre>
 <p>检查 <code>failures</code> 和 <code>results[]</code>。每个成功项含 <code>input</code>、<code>output</code>、<code>input_bytes</code>、<code>output_bytes</code>、<code>max_bytes</code>、<code>output_size</code>、<code>quality</code>、<code>passthrough</code>。原样保留时 <code>quality</code> 为 <code>null</code>。失败项可能只有 <code>input</code> 和 <code>error</code>。</p>
 <h2>5. merge · 双面拼版</h2>
-<pre><code class="language-text">python -m paperdock merge FRONT BACK -o OUT.pdf [--scan|--no-scan] [--dpi N] [--out-jpg OUT.jpg]
+<pre><code class="language-text">python -m paperdock merge FRONT BACK -o OUT.pdf [--scan|--no-scan] [--enhance 0|1|2|3|4] [--dpi N] [--out-jpg OUT.jpg]
 </code></pre>
-<p>第一张在上，第二张在下。默认 <code>--scan</code> 先分别扫描静态 JPG、JPEG 或 PNG。成品图用 <code>--no-scan</code>，此时也支持 WebP、BMP。<code>--dpi</code> 默认 300，整数 72–600。<code>--out-jpg</code> 可另存 <code>.jpg</code> 或 <code>.jpeg</code> 预览。输出是单页 A4 竖版白底，不保证证件实际物理尺寸。</p>
+<p>第一张在上，第二张在下。默认 <code>--scan</code> 先分别扫描静态 JPG、JPEG 或 PNG。<code>--enhance</code> 设置两面共同的增强档位，默认 2，只在扫描时生效。成品图用 <code>--no-scan</code>，此时也支持 WebP、BMP。<code>--dpi</code> 默认 300，整数 72–600。<code>--out-jpg</code> 可另存 <code>.jpg</code> 或 <code>.jpeg</code> 预览。输出是单页 A4 竖版白底，不保证证件实际物理尺寸。</p>
 <pre><code class="language-sh">python -m paperdock merge &quot;人像面.jpg&quot; &quot;国徽面.jpg&quot; -o &quot;output/身份证.pdf&quot; --out-jpg &quot;output/身份证.jpg&quot;
 python -m paperdock merge &quot;成品正面.png&quot; &quot;成品反面.png&quot; --no-scan --dpi 200 -o &quot;output/成品拼版.pdf&quot;
 </code></pre>
@@ -353,7 +360,7 @@ python -m paperdock merge &quot;成品正面.png&quot; &quot;成品反面.png&qu
 <h2>8. bundle · 组合处理并交付</h2>
 <pre><code class="language-sh">python -m paperdock bundle --name &quot;示例+材料&quot; -o output/delivery --scan &quot;毕业证.jpg&quot; --compress &quot;证件照.png&quot; --max-kb 150 --card &quot;人像面.jpg&quot; &quot;国徽面.jpg&quot; --include &quot;报名表.pdf&quot;
 </code></pre>
-<p><code>--name</code> 和 <code>-o OUT_DIR</code> 必填。至少选一项材料，每个选项可重复，传具体文件。按操作分组生成 ZIP，命名规则同 <code>pack</code>。</p>
+<p><code>--name</code> 和 <code>-o OUT_DIR</code> 必填。至少选一项材料，每个选项可重复，传具体文件。<code>--enhance</code> 同时作用于 <code>--scan</code> 和 <code>--card</code>，默认 2。按操作分组生成 ZIP，命名规则同 <code>pack</code>。</p>
 <table>
 <thead>
 <tr>

@@ -37,9 +37,9 @@ MAX_BYTES = 50 * 1024 * 1024
 MIME = {'jpg': 'image/jpeg', 'pdf': 'application/pdf', 'png': 'image/png', 'zip': 'application/zip'}
 
 
-def process(action, content, meta_length):
+def process(action, content, meta_length, enhancement_level=2):
     if action == '/scan':
-        return scan_photo(content)
+        return scan_photo(content, enhancement_level)
     # JSON header followed by raw file bytes. Names are labels, never local paths.
     if not 0 < meta_length <= min(len(content), 256 * 1024):
         raise ValueError('文件清单无效。')
@@ -62,7 +62,8 @@ def process(action, content, meta_length):
     if action == '/compress' and len(files) == 1:
         return compress(files[0][1], meta['limit'])
     if action == '/merge' and len(files) == 2:
-        return merge(files[0][1], files[1][1], scan=meta['scan'])
+        return merge(files[0][1], files[1][1], scan=meta['scan'],
+                      enhancement_level=meta.get('enhancement_level', 2))
     if action == '/pack':
         return pack(files, meta['name'])
     if action == '/extract':
@@ -159,7 +160,13 @@ class Handler(BaseHTTPRequestHandler):
                 content = self.rfile.read(size)
                 if len(content) != size:
                     return self.respond(400, parts='图片传输不完整。')
-                mime, chunks = multipart(*process(self.path, content, int(self.headers.get('X-Meta-Length', '0'))))
+                try:
+                    enhancement_level = int(self.headers.get('X-Enhancement-Level', '2'))
+                except ValueError:
+                    raise ValueError('增强档位无效，请选择 0 到 4。')
+                mime, chunks = multipart(*process(
+                    self.path, content, int(self.headers.get('X-Meta-Length', '0')), enhancement_level
+                ))
                 self.server.last_seen = time.monotonic()
         except ValueError as exc:
             return self.respond(422, parts=str(exc))

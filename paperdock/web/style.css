@@ -99,8 +99,8 @@ kbd {font:500 12px/1.5 -apple-system, sans-serif;display:inline-block;padding:0 
 .handle {left:var(--position);transform:translateX(-50%);width:2px;background:var(--blue);box-shadow:0 0 0 1px #ffffffc0}
 .handle span {color:var(--blue);border-color:#6897fd;width:42px;height:42px}
 #wipe:focus-within .handle span {box-shadow:0 0 0 4px #3468ef40}
-.output {min-height:var(--output);padding:12px 26px;gap:12px}
-.summary {gap:16px;font-size:14px}
+.output {min-height:var(--output);padding:12px 26px;gap:12px;flex-wrap:wrap}
+.summary {gap:16px;font-size:14px;white-space:nowrap;flex:none}
 #status {font-weight:550;gap:7px;color:#35445b}
 #status svg {color:var(--green);width:20px;height:20px}
 #status[data-state=warning],#status[data-state=warning] svg,#status[data-state=error] svg {color:#cf591d}
@@ -111,7 +111,7 @@ kbd {font:500 12px/1.5 -apple-system, sans-serif;display:inline-block;padding:0 
 #reportButton svg {height:16px;width:16px;margin-left:1px;color:#8897ac}
 .hint {color:#8692a7;margin:17px auto 0;text-align:center;font-size:13px}
 #queue {margin-top:18px}
-.queue-title {gap:12px;color:#66758c;font-size:13px}
+.queue-title {flex-wrap:wrap;gap:6px 14px;color:#66758c;font-size:13px}
 #count {font-size:15px;color:#25334c}
 #progress {margin-right:auto}
 #zipAll {color:#275bdd}
@@ -225,17 +225,39 @@ small {font-size:13px;color:var(--muted);font-weight:400}
 .link,#sendBatch {color:var(--blue);font-size:13px}
 .link:hover {text-decoration:underline}
 .quiet {font-size:13px;color:var(--muted)}
-#scanActions {flex-wrap:wrap;justify-content:flex-end}
+#scanActions {margin-left:auto;justify-content:flex-end}
 #sendCompress {margin-right:6px}
 #scanActions:has(#savePng:not([hidden])) .btn {min-width:0;padding:0 12px}
 #scanActions:has(#savePng:not([hidden])) svg {display:none}
 .setting {flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.scan-setting {margin-top:14px;padding:13px 18px;border:1px solid #dfe5ee;border-radius:12px;background:#fff;box-shadow:0 2px 8px #1c3b7505}
+.scan-setting input[type=range] {width:min(270px,42vw);accent-color:var(--blue)}
+.scan-setting output {min-width:76px;color:var(--blue);font-weight:600}
+.scan-setting small {flex-basis:100%;color:#71809a;font-size:12px}.scan-setting #applyEnhancement {min-width:145px}.scan-setting output {white-space:nowrap}
 .setting label,.packFoot label {font-weight:550}
 input {font:inherit;color:inherit;accent-color:var(--blue)}
 input[type=checkbox] {margin:0 7px 0 0;width:16px;height:16px;vertical-align:middle}
 .number {white-space:nowrap;overflow-wrap:normal;border:1px solid #d8dfeb;background:white;border-radius:8px;gap:8px;color:#6d7b91;padding:0 12px;max-width:100%}
 .number input {min-width:0;width:100%;flex-shrink:1;border:none;height:38px;outline:none;color:#182538;padding:0;background:transparent}
 .number:focus-within {border-color:var(--blue);box-shadow:0 0 0 3px #e3edff}
+/* 文件名与编辑入口始终成组，长名称只压缩文字区域。 */
+.result-title,.zip-action {display:flex;align-items:center;gap:4px;min-width:0}
+.result-title strong,#packPreviewTitle {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rename {width:30px;height:30px;color:var(--muted);border-radius:6px}
+.rename svg {width:16px;height:16px;color:inherit}
+.rename:enabled:hover {color:var(--blue);background:#eaf0ff}
+.rename:focus-visible {outline:2px solid #96b4ff;outline-offset:-2px}
+#toast {pointer-events:none}
+.title .rename {margin-left:-5px}
+.sheet .tools small {white-space:nowrap}
+.zip-action {gap:0;flex:none}
+.zip-action .btn {min-width:0;padding-inline:14px;border-radius:8px 0 0 8px}
+.zip-action .btn + .rename {width:35px;height:40px;border:1px solid #d6ddea;border-left:0;border-radius:0 8px 8px 0}
+.queue-title .zip-action .rename {color:var(--blue);margin-left:2px}
+#renameDialog .number {margin:6px 0 9px}
+#renameLabel {font-weight:550}
+#renameDialog p {font-size:13px;line-height:1.6}
+#renameError {color:#b43620;margin-top:6px}
 #limit {width:74px}
 #limitBytes {font-size:13px;color:var(--muted);margin-right:auto}
 .fileRow,.packFoot {padding:16px 26px;gap:16px;border-top:1px solid var(--stroke);flex-wrap:wrap}
@@ -243,7 +265,9 @@ input[type=checkbox] {margin:0 7px 0 0;width:16px;height:16px;vertical-align:mid
 .desc {flex:1;min-width:min(200px,100%);overflow-wrap:anywhere}
 .desc strong,.desc small {display:block}
 .desc small {margin-top:4px;font-variant-numeric:tabular-nums}
-.fileRow .actions {gap:18px;flex-wrap:wrap}
+.fileRow .actions {gap:4px 18px;flex-wrap:wrap}
+.fileRow .actions button {min-height:34px}
+.fileRow .actions small {white-space:nowrap}
 .empty {text-align:center;border-top:1px solid var(--stroke);padding:clamp(45px,11vh,120px) 16px;color:var(--muted);line-height:1.8}
 .empty svg {width:42px;height:42px;stroke-width:1.25;color:#93a7c8}
 .empty h3 {font-size:16px;margin:6px 0;color:#40506a}
@@ -263,9 +287,11 @@ input[type=checkbox] {margin:0 7px 0 0;width:16px;height:16px;vertical-align:mid
 .options label {display:flex;align-items:center}
 .options p,#mergeStatus,.footnote,#mergeNotes {color:var(--muted);font-size:13px;line-height:1.7}
 .options p {width:100%}
-#mergeNotes {color:#8c4d18;white-space:pre-line}
+.options input#cardEnhancementLevel {flex:1;min-width:60px;width:auto}
+.options output#cardEnhancementValue {min-width:auto;white-space:nowrap}
+#mergeNotes {color:#8c4d18;white-space:pre-line}.merge-actions {justify-content:flex-start;margin:-4px 0 12px}.merge-actions .btn {min-width:145px}.options input[type=range] {width:min(220px,42vw);accent-color:var(--blue)}.options output {min-width:76px;color:var(--blue);font-weight:600}.options small {width:100%;color:var(--muted);font-size:12px}
 .sheet {margin:0;align-self:start}
-.sheet .actions {justify-content:center;padding:20px 10px}
+.sheet .actions {justify-content:center;padding:20px 10px;flex-wrap:wrap}
 #paperMat {display:grid;place-items:center;padding:20px;background:#e9edf5}
 #paper {position:relative;aspect-ratio:210/297;background:white;box-shadow:0 3px 10px #29385421;height:clamp(360px,56vh,620px);max-width:100%}
 #paper div {position:absolute;left:28.3%;width:43.4%;height:18.7%;border-radius:5px;top:25.4%;display:grid;place-items:center;color:#7d8ca6;background:#f4f7fc;border:1px dashed #cdd6e6}
@@ -293,6 +319,28 @@ input[type=checkbox] {margin:0 7px 0 0;width:16px;height:16px;vertical-align:mid
  .wrap {width:94%}h1 {font-size:21px}.output {flex-wrap:wrap}.intro h2 {font-size:17px}.art {width:73px}.drop {gap:9px}.actions {gap:7px}.btn,.drop .btn {min-width:0;padding-inline:11px}.cardsGrid {gap:16px;grid-template-columns:minmax(0,1fr) minmax(338px,1.2fr)}.sheet .actions {padding-inline:5px}.slot {height:185px}
 }
 @media(max-width:710px) {
+ .queue-title:has(#sendBatch:not([hidden])) #progress {flex:1;max-width:none}
+ .queue-title:has(#sendBatch:not([hidden])) #clear {order:-1;margin-left:auto}
+ .queue-title:has(#sendBatch:not([hidden])) :is(#count,#progress) {order:-2}
+ .queue-title:has(#sendBatch:not([hidden])) #sendBatch {margin-left:auto}
+ .queue-title:has(#sendBatch:not([hidden]))::after {content:'';width:100%;height:0;order:-1}
+ .tools .actions .zip-action .rename {height:34px;width:32px}
+ .tools .actions .zip-action .btn {flex:none;padding-inline:10px}
+ .fileRow .actions {width:100%;justify-content:flex-end}
+ .fileRow .actions small {margin-right:auto}
+ .sheet .title {flex:1 1 0}
+ .summary {max-width:100%;flex-wrap:wrap;justify-content:center;row-gap:2px}
+ .summary .divider {display:none}
+ .scan-setting input[type=range] {width:auto;min-width:70px;flex:1}
+ .scan-setting #applyEnhancement {width:100%}
  .wrap {width:calc(100% - 28px)}:root {--header:58px;--gap:14px}h1 {font-size:19px}nav button {font-size:13px;padding:0 9px;gap:4px}nav button svg {display:none}nav {gap:2px}.intro h2 {font-size:16px}.intro p {font-size:11px}.drop .btn {font-size:13px}.art {width:60px}.drop {padding-inline:7px}.drop>.btn {grid-column:1/-1}.control .switch button {font-size:12px}.fileRow,.packFoot {padding:14px;gap:10px}.setting {gap:8px}.number {padding-inline:7px}.cardsGrid {grid-template-columns:1fr}.slot {height:135px;white-space:normal;padding:8px}.slot svg {width:27px;height:27px}.slot b {font-size:13px}.slot small {font-size:11px}#cardInputs {grid-template-columns:1fr 1fr;gap:10px}.sheet .actions {padding:14px}.sheet .actions button {flex:1;min-width:0;padding:0 4px}#paper {height:min(92vw,425px)}.fileRow .actions {gap:14px}.footnote {padding:0 14px 14px}.packFoot .number {flex:1;min-width:135px}.packFoot .btn {width:100%}.tools .actions {margin-bottom:4px;flex-wrap:wrap}.tools .actions .btn {height:34px;font-size:13px}.btn {font-size:13px}.fileRow img {width:45px}.fileRow .desc {min-width:145px}#scanActions {justify-content:center}#scanActions .btn {padding:0 7px}#scanActions .btn svg {display:none}#sendCompress {margin:0}#scanActions:has(#sendPack:not([hidden])) {display:grid;grid-template-columns:1fr 1fr}#scanActions:has(#sendPack:not([hidden])) #savePng {grid-column:span 2}
 }
 @media(max-width:400px){.drop {gap:6px}.art {width:45px}.drop .intro p {white-space:normal}.title {gap:6px}.title h2 {font-size:14px}.intro h2 {font-size:16px}#limit {width:54px}#limitBytes {font-size:12px}.setting .btn {padding:0 7px}.tools .actions {gap:7px}}
+@media(max-width:430px) {
+ nav button {flex:1;padding-inline:3px;justify-content:center;gap:3px}
+ #badge {min-width:17px;line-height:17px;font-size:11px;margin:0;padding-inline:4px}
+}
+@media(max-width:350px) {
+ nav button {font-size:12px;padding-inline:2px}
+ .options {padding-inline:12px}
+}

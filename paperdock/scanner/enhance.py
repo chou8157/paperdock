@@ -4,6 +4,24 @@ import cv2
 import numpy as np
 
 
+ENHANCEMENT_NAMES = ('关闭增强', '轻度增强', '标准增强', '较强增强', '强力增强')
+# 0 保留校正后的原始像素，4 保留历史最强增强。中间档位使用非线性
+# 强度，避免默认档仍然把身份证底纹和人像推到近白。
+ENHANCEMENT_STRENGTHS = (0.0, 0.12, 0.28, 0.55, 1.0)
+
+
+def enhancement_name(level):
+    if type(level) is not int or not 0 <= level < len(ENHANCEMENT_NAMES):
+        raise ValueError('增强档位应为 0 到 4 的整数。')
+    return ENHANCEMENT_NAMES[level]
+
+
+def enhancement_strength(level):
+    if type(level) is not int or not 0 <= level < len(ENHANCEMENT_STRENGTHS):
+        raise ValueError('增强档位应为 0 到 4 的整数。')
+    return ENHANCEMENT_STRENGTHS[level]
+
+
 def light_map(img):
     h, w = img.shape[:2]
     s = min(1, 520 / max(w, h))
@@ -62,8 +80,12 @@ def corner_light(img, gray, field, tone):
         t += strength * np.maximum(0, 239 + 1.4 * (g - guide) - t)
 
 
-def enhance(img, faces=(), bw=False):
+def enhance(img, faces=(), bw=False, level=2):
+    """按档位做保守的像素增强，不改变几何内容。"""
+    strength = enhancement_strength(level)
     h, w = img.shape[:2]
+    if level == 0:
+        return cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if bw else img.copy()
     field, cast = light_map(img)
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype("float32")
     # 对低饱和背景提高对比度，保留浮雕、细网纹和小字。
@@ -87,8 +109,12 @@ def enhance(img, faces=(), bw=False):
     tone += np.clip(1.13 * detail + 0.32 * (flat - lowpass), -44, 22) - stroke * 27
     tone = np.minimum(tone, 249 + np.clip((tone - 249) * 0.28, 0, 6))
     corner_light(img, gray, field, tone)
+    enhanced_bw = np.uint8(np.clip((tone - 139) * 2.4 + 121, 0, 255))
     if bw:
-        return np.uint8(np.clip((tone - 139) * 2.4 + 121, 0, 255))
+        # 档位 0 已在开头直接返回原始灰度。其余档位在历史黑白结果和
+        # 原始灰度之间插值，防止低档位也把浅色内容压成纯白。
+        source_gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype('float32')
+        return np.uint8(np.clip(source_gray + strength * (enhanced_bw.astype('float32') - source_gray), 0, 255))
     # 人像保护只作用于颜色增益，不回混整块原始 RGB。
     # 回混原始像素会让人脸椭圆与纸面增强结果形成可见的暗边，像凭空套上黑圈。
     face_mask = np.zeros((h, w), np.float32)
@@ -119,4 +145,9 @@ def enhance(img, faces=(), bw=False):
         factor -= protection * np.clip(factor - 1.0, 0, None)
         out = tone[rows, :, None] + chroma * factor
         result[rows] = np.uint8(np.clip(out + 0.5, 0, 255))
-    return result
+    # 强度只混合像素结果。找边、透视、旋转和圆角掩膜在调用前已经完成，
+    # 因此调节档位不会改变主体边界或内容结构。
+    if strength >= 1:
+        return result
+    source = img.astype('float32')
+    return np.uint8(np.clip(source + strength * (result.astype('float32') - source) + 0.5, 0, 255))

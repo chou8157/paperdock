@@ -17,7 +17,7 @@ from PIL import Image, ImageOps
 
 from ..storage import write_new
 from .geometry import document, rectify, skew, straightening
-from .enhance import enhance
+from .enhance import enhance, enhancement_name, enhancement_strength
 from .classifier import classify, face_regions
 
 TYPES = {".jpg", ".jpeg", ".png"}
@@ -94,7 +94,8 @@ def encode_jpeg(image):
     return jpeg.getvalue()
 
 
-def scan_one(path, jpg, pdf, report, mode="color", paper="a4", *, png=None):
+def scan_one(path, jpg, pdf, report, mode="color", paper="a4", *, png=None, enhancement_level=2):
+    enhancement_strength(enhancement_level)
     img = read_image(path)
     h, w = img.shape[:2]
     if min(h, w) < 8:
@@ -115,7 +116,7 @@ def scan_one(path, jpg, pdf, report, mode="color", paper="a4", *, png=None):
     upright = rectify(img, region, turn, field, masks=masks)
     faces = face_regions(upright)
     bw = mode == "bw"
-    result = enhance(upright, faces or [], bw)
+    result = enhance(upright, faces or [], bw, enhancement_level)
     H, W = result.shape[:2]
     alpha = card_alpha((H, W), turn, masks)
     if alpha is not None and png is None:
@@ -182,6 +183,8 @@ def scan_one(path, jpg, pdf, report, mode="color", paper="a4", *, png=None):
         "report": str(report),
         "mode": mode,
         "paper": paper,
+        "enhancement_level": enhancement_level,
+        "enhancement_name": enhancement_name(enhancement_level),
         "source_size": [w, h],
         "output_size": [W, H],
         "quad": region.quad.astype(float).round(2).tolist(),
@@ -310,6 +313,8 @@ def main(argv=None):
     p.add_argument("--report", type=Path, help="单张指定 .json，批量指定目录")
     p.add_argument("--mode", choices=["color", "bw"], default="color")
     p.add_argument("--paper", choices=["a4", "raw"], default="a4")
+    p.add_argument("--enhance", "--enhancement-level", dest="enhancement_level", type=int, choices=range(5), default=2,
+                   help="增强档位 0–4，默认 2。0 关闭增强，4 为强力增强。")
     p.add_argument("--version", action="version", version=VERSION)
     args = p.parse_args(argv)
     try:
@@ -320,7 +325,7 @@ def main(argv=None):
     for job in plan:
         try:
             png = args.out if args.out.suffix.lower() == '.png' and not args.out.is_dir() else None
-            doc = scan_one(*job, args.mode, args.paper, png=png)
+            doc = scan_one(*job, args.mode, args.paper, png=png, enhancement_level=args.enhancement_level)
             print(json.dumps(doc, ensure_ascii=False), flush=True)
         except (ValueError, RuntimeError, OSError, cv2.error, Image.DecompressionBombError) as e:
             failed = True
